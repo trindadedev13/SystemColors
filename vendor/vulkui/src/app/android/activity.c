@@ -107,6 +107,12 @@ static void on_start(ANativeActivity *activity)
         unlock(a);
 }
 
+static void on_focus(ANativeActivity *activity, int focused)
+{
+        if (focused)
+                vulkui_keyboard_window_returned(activity->instance);
+}
+
 static void on_stop(ANativeActivity *activity)
 {
         VulkUIAndroid *a = lock(activity);
@@ -154,6 +160,7 @@ ANativeActivity_onCreate(ANativeActivity *activity, void *saved, size_t size)
         activity->callbacks->onConfigurationChanged = on_configuration_changed;
         activity->callbacks->onStart = on_start;
         activity->callbacks->onStop = on_stop;
+        activity->callbacks->onWindowFocusChanged = on_focus;
         activity->callbacks->onDestroy = on_destroy;
 
         if (!vulkui_keyboard_open(a) ||

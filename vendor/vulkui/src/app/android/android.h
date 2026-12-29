@@ -67,6 +67,7 @@ void vulkui_android_read_events(VulkUIAndroid *);
 /* keyboard.c, on the main thread */
 bool vulkui_keyboard_open(VulkUIAndroid *);
 void vulkui_keyboard_close(VulkUIAndroid *);
+void vulkui_keyboard_window_returned(VulkUIAndroid *);
 /* on any thread, with the lock: there is something for the main thread */
 void vulkui_keyboard_wake(VulkUIAndroid *);
 

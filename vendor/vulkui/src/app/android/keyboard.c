@@ -189,7 +189,9 @@ static void hide(VulkUIAndroid *a, JNIEnv *env)
 
         CALL(Boolean, input_manager(a, env), "hideSoftInputFromWindow",
              "(Landroid/os/IBinder;I)Z", token, 0);
-        CALL(Void, a->edit, "clearFocus", "()V");
+        /* it is the only view that takes the focus, so clearFocus() gives it
+         * back, and Android opens the keyboard when the window returns */
+        CALL(Void, a->edit, "setFocusable", "(Z)V", JNI_FALSE);
 }
 
 /* False if this Android does not tell (before 11). */
@@ -228,6 +230,12 @@ static void set_timer(VulkUIAndroid *a, bool on)
         timerfd_settime(a->timer, 0, &t, NULL);
 }
 
+void vulkui_keyboard_window_returned(VulkUIAndroid *a)
+{
+        a->waited = 0;
+        set_timer(a, true);
+}
+
 void vulkui_keyboard_wake(VulkUIAndroid *a)
 {
         set_timer(a, true);
@@ -252,6 +260,7 @@ static void start_typing(VulkUIAndroid *a, JNIEnv *env, const VulkUITyped *t,
         limit_length(a, env, max);
         set_text(a, env, t);
         get_text(a, env, &a->last);
+        CALL(Void, a->edit, "setFocusableInTouchMode", "(Z)V", JNI_TRUE);
         CALL(Boolean, a->edit, "requestFocus", "()Z");
         a->typing = true;
         a->keyboard_asked = false;
@@ -271,6 +280,8 @@ static void look(VulkUIAndroid *a, JNIEnv *env)
         if (a->typing)
                 get_text(a, env, &now);
         known = keyboard_state(a, env, &visible, &height);
+        if (visible && !a->typing)
+                hide(a, env); /* it was refused while another app was open */
 
         pthread_mutex_lock(&a->lock);
         /* if the program asked for another text, this one is old */
@@ -292,9 +303,9 @@ static void look(VulkUIAndroid *a, JNIEnv *env)
                 a->was_visible = true;
         if (news)
                 ALooper_wake(a->looper);
-        /* after closing, waits until the space it took is free */
+        /* after closing, waits a little to see if it did */
         if (!a->typing && !a->want_keyboard && !a->want_back &&
-            (height == 0 || ++a->waited > WAIT_TO_CLOSE))
+            ++a->waited > WAIT_TO_CLOSE)
                 set_timer(a, false);
         pthread_mutex_unlock(&a->lock);
 }

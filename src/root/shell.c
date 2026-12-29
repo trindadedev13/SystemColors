@@ -102,6 +102,8 @@ static bool shell_open(void)
 {
         if (shell_is_open())
                 return true;
+        /* a shell that closes early is an error of write(), not our end */
+        signal(SIGPIPE, SIG_IGN);
         if (kind == SHELL_SU)
                 return su_open();
         if (!open_shizuku)

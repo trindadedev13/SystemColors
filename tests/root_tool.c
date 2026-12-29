@@ -6,6 +6,7 @@
  * Without root it uses a fake Shizuku, if FAKE_SHIZUKU is set: "ok", "denied"
  * or "root". */
 #include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,6 +33,7 @@ static int open_fake_shizuku(int *in, int *out)
                 dup2(b[1], 1);
                 setenv("FAKE_UID", strcmp(mode, "root") == 0 ? "0" : "2000", 1);
                 unsetenv("FAKE_NO_ROOT");
+                signal(SIGPIPE, SIG_DFL);
                 execlp("sh", "sh", (char *)NULL);
                 _exit(127);
         }
