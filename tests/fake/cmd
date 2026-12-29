@@ -1,0 +1,11 @@
+#!/bin/sh
+# fake "cmd overlay" with One UI's palette overlay, if $SETTING.overlay exists
+file=$SETTING.overlay
+[ -e "$file" ] || exit 0
+case $2 in
+list) echo "[$(cat "$file")] android:SemWT_G_MonetPalette"; echo "[ ] com.other" ;;
+enable) echo x > "$file" ;;
+disable) # like One UI, erases the setting a bit later
+        echo " " > "$file"
+        (sleep 1; rm -f "$SETTING") > /dev/null 2>&1 & ;;
+esac

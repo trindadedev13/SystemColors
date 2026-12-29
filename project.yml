@@ -1,0 +1,42 @@
+name: oneui-colors
+build-path: .build
+
+android:
+  sdk-api-version: 34
+  sdk-min-api-version: 31
+
+  # vapk only builds the C code. The two Java classes for Shizuku are already
+  # compiled, see classes-dex below; that is why its hasCode="false" warning can
+  # be ignored.
+  no-java: true
+
+  manifest-path: AndroidManifest.xml
+  res-path: res
+
+  # The key is not in the repository. The passwords come from environment
+  # variables: vapk hands these values to the shell, which replaces them.
+  keystore-path: oneui-cores.keystore
+  keystore-alias: '"${KEYSTORE_ALIAS:-oneui-cores}"'
+  keystore-store-pass: '"$KEYSTORE_PASSWORD"'
+  keystore-key-pass: '"${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"'
+
+native:
+  path: .
+  abis:
+    arm64-v8a:
+      build-command: ARCH=arm64-v8a ruby android.rb
+      object-path: .build/arm64-v8a/liboneui_colors.so
+      target-path: lib/arm64-v8a/liboneui_colors.so
+
+    # for phones with 32-bit Android:
+    # armeabi-v7a:
+    #   build-command: ARCH=armeabi-v7a ruby android.rb
+    #   object-path: .build/armeabi-v7a/liboneui_colors.so
+    #   target-path: lib/armeabi-v7a/liboneui_colors.so
+
+    # Not an ABI: just a way to have vapk copy a file into the APK. It is made
+    # from java/ by java/build.sh.
+    classes-dex:
+      build-command: test -f dex/classes.dex
+      object-path: dex/classes.dex
+      target-path: classes.dex

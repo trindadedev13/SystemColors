@@ -1,0 +1,7 @@
+.build/
+build/
+compile_commands.json
+
+# signing key: never commit it
+*.keystore
+*.jks

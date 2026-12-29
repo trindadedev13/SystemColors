@@ -1,0 +1,22 @@
+#!/bin/sh
+# fake overlay service: logs the call and writes the received palette
+if [ "$3" = 28 ]; then
+        [ -n "$FAKE_OTHER_VERSION" ] && { echo "Result: Parcel(fffffffc ffffffff)"; exit; }
+        printf 'Result: Parcel(\n  0x00000000: 00000000 00000041 00000001 ff112233)\n'
+        exit
+fi
+echo "uid=$FAKE_UID $*" >> "$LAST.calls"
+[ -n "$FAKE_IGNORE" ] && exit
+shift 3
+style=
+i=0
+: > "$LAST.new"
+while [ $# -gt 1 ]; do
+        # each list: "i32 65", then 65 times "i32 1 i32 color"
+        if [ "$1 $2" = "i32 65" ]; then shift 2; continue; fi
+        if [ "$i" -lt 130 ]; then echo "$4" >> "$LAST.new"; shift 4; i=$((i + 1)); continue; fi
+        if [ "$1" = s16 ]; then style=$2; else echo "$2" >> "$LAST.new"; fi
+        shift 2
+done
+echo "@$style" >> "$LAST.new"
+mv "$LAST.new" "$LAST"

@@ -1,0 +1,9 @@
+#!/bin/sh
+# fake settings: keeps the value of the last argument in $SETTING
+[ -n "$FAKE_NO_SETTINGS" ] && { echo "Security exception"; exit 255; }
+echo "$1" >> "$SETTING.calls"
+case $1 in
+get) cat "$SETTING" 2>/dev/null || echo null ;;
+put) printf '%s\n' "$4" > "$SETTING" ;;
+delete) rm -f "$SETTING" ;;
+esac

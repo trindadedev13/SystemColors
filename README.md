@@ -1,0 +1,133 @@
+# One UI Colors
+
+Changes the colors of One UI by calling Samsung's own function
+(`applyWallpaperColor`, in the `overlay` service), like `oneui_cores.sh` does.
+Written in C, with `NativeActivity` and a UI drawn entirely with Vulkan.
+
+- **Editor:** one color makes the whole palette.
+- **Styles:** 11 ways of making the palette from that color, in the 2021, 2025 and
+  2026 versions of Material You. Classic does the same math as the script.
+- **Color by color:** tap any of the 65 colors of the palette to change only that
+  one. It gets a dot and stays the same when you change the main color.
+- **Themes:** save the palette with a name to open, update or delete it later.
+- **Apply and Restore:** the backup of the original palette is in
+  `/data/adb/oneui_paleta_original.txt`, the same file the script uses.
+
+Needs Android 12 or newer, Vulkan and root (Magisk, KernelSU or APatch). Without
+root it uses Shizuku, with limits (see below). Themes are kept in the app's data:
+uninstalling the app or clearing its data deletes them all.
+
+## Styles and versions
+
+They are Android's, from a C port of Google's
+[material-color-utilities](https://github.com/material-foundation/material-color-utilities)
+(Apache 2.0, license in `third_party/`).
+
+- **2021:** the original rules.
+- **2025:** changes Neutral, Tonal Spot, Vibrant and Expressive. The others stay
+  the same.
+- **2026:** same as 2025, plus the CMF style, which only exists in it.
+
+In some 2025 and 2026 styles the palette depends on whether the device is in light
+or dark mode when you apply it. Themes saved before version 2.1 open as Classic.
+
+## Shizuku
+
+One UI only takes a ready-made palette from root. Through Shizuku, the app writes the
+color and the style to Android's theme setting
+(`theme_customization_overlay_packages`), and Android makes the palette. So:
+
+- it changes Google apps and others with Material You, not Samsung's apps nor the
+  quick settings;
+- only the main color and the style count, not single colors nor the version;
+- Classic, Fidelity, Content and CMF need root. Neutral, Vibrant, Rainbow, Expressive
+  and Fruit Salad need Android 13, and Monochrome needs Android 14.
+
+The backup of this mode is in the app's data, in `material_backup.txt`: restore before
+uninstalling. If Shizuku itself was started with root, everything works as with root.
+
+## Building
+
+With [vapk](https://github.com/trindadedev13/vapk), Ruby, CMake 3.22+ and `aapt2`,
+`zip`, `zipalign` and `apksigner` in the `PATH`:
+
+```bash
+export ANDROID_HOME=/path/to/sdk        # with platforms/android-34/android.jar
+export ANDROID_NDK_HOME=/path/to/ndk
+vapk run .
+```
+
+The APK is `.build/signed.apk`. vapk calls `android.rb`, which calls CMake. The
+warning about `android:hasCode="false"` is expected (see `project.yml`).
+
+## Signing
+
+The key is not in the repository. To build on your computer, put yours in the root of
+the project as `oneui-cores.keystore` (`.gitignore` already ignores it) and set the
+password:
+
+```bash
+export KEYSTORE_PASSWORD=...
+export KEYSTORE_ALIAS=...   # only if it is not oneui-cores
+export KEY_PASSWORD=...     # only if it differs from the password of the file
+```
+
+The APK only updates an installed app if both were signed with the same key.
+
+The workflow `.github/workflows/build.yml` builds and signs on every push to `main`,
+or with the **Run workflow** button in the Actions tab. The APK is under **Artifacts**,
+in the page of the run. It uses these secrets (Settings > Secrets and variables >
+Actions):
+
+| Secret | Value |
+| --- | --- |
+| `KEYSTORE_BASE64` | the key as text: `base64 -w0 oneui-cores.keystore` |
+| `KEYSTORE_PASSWORD` | the password of the key |
+| `KEYSTORE_ALIAS` | optional, if it is not `oneui-cores` |
+| `KEY_PASSWORD` | optional, if it differs from the password of the file |
+
+## Texts
+
+They are in `res/values/strings.xml` (English) and `res/values-pt/strings.xml`.
+`cmake/GenerateR.cmake` reads the XML and generates `R.h`, with a constant for each
+text:
+
+```c
+strings_get(R_string_apply)
+strings_format(buf, sizeof buf, R_string_theme_default_name, 3)
+```
+
+For a new text, add it to both XML files and use the constant. For another language,
+create `res/values-xx/strings.xml`.
+
+## Code
+
+| Folder in `src` | What it has |
+| --- | --- |
+| `android/` | NativeActivity callbacks, drawing thread, touch, strings and font |
+| `ui/` | pages (`*_page.c`), sheets (`*_sheet.c`), buttons, text and shapes |
+| `theme/` | the palette being edited and the saved themes |
+| `palette/` | color math, the Classic style and reading the palette |
+| `material/` | Material You styles and versions |
+| `root/` | `su` or Shizuku, what is done with each and the thread that does it |
+| `vk/` | Vulkan renderer; the rest of the app only uses `renderer.h` |
+
+Shizuku only talks to a `ContentProvider`, which can't be written in C. That is why
+there are two classes in `java/`, which ask for the permission and open a shell; the
+rest is C. They come compiled in `dex/classes.dex`. If you change the Java code, run
+`java/build.sh`.
+
+A new `.c` file goes in the list in `CMakeLists.txt`. If you change a shader, run
+`shaders/build.sh` (it uses `glslangValidator`).
+
+## Tests on the computer
+
+```bash
+cmake -B build -DTEST_FONT=/path/to/Roboto-Regular.ttf
+cmake --build build && ctest --test-dir build --output-on-failure
+```
+
+They compare the app with the original script (with fake `su` and `service`) and the
+styles with Google's code, simulate Shizuku, test the themes and use the interface with
+taps. The interface test needs a Vulkan driver with `VK_EXT_headless_surface`, such as
+lavapipe, and the validation layers.

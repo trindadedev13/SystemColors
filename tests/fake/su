@@ -1,0 +1,5 @@
+#!/bin/sh
+# fake su: "su" opens a shell; "su 1000 -c cmd" runs with FAKE_UID=1000
+[ -n "$FAKE_NO_ROOT" ] && { echo "Permission denied"; exit 1; }
+if [ "$1" = 1000 ]; then FAKE_UID=1000 exec sh -c "$3"; fi
+FAKE_UID=0 exec sh

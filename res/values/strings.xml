@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">One UI Colors</string>
+    <string name="tab_editor">Editor</string>
+    <string name="tab_styles">Styles</string>
+    <string name="tab_themes">Themes</string>
+
+    <!-- Editor -->
+    <string name="type_hex">Type</string>
+    <string name="palette">Palette</string>
+    <string name="palette_original">Original</string>
+    <string name="palette_new">New</string>
+    <string name="palette_approximate">Approximate preview, using standard tones</string>
+    <string name="palette_hint">Tap a color to change only that one.</string>
+    <string name="palette_shizuku">With Shizuku only the main color and the style are used.</string>
+    <string name="accent_1">Accent 1</string>
+    <string name="accent_2">Accent 2</string>
+    <string name="accent_3">Accent 3</string>
+    <string name="neutral_1">Neutral 1</string>
+    <string name="neutral_2">Neutral 2</string>
+    <string name="clear_edits">Undo edits</string>
+    <string name="save_theme">Save theme</string>
+    <string name="reset_color">Reset</string>
+
+    <!-- Styles, in the order of enum palette_style -->
+    <string name="style_classic">Classic</string>
+    <string name="style_classic_about">The first one this app had. Keeps the device\'s grays and the lightness of each tone.</string>
+    <string name="style_neutral">Neutral</string>
+    <string name="style_neutral_about">Almost gray, with just a touch of the color.</string>
+    <string name="style_monochrome">Monochrome</string>
+    <string name="style_monochrome_about">Only black, white and grays.</string>
+    <string name="style_tonal_spot">Tonal Spot</string>
+    <string name="style_tonal_spot_about">Android\'s default: soft colors.</string>
+    <string name="style_vibrant">Vibrant</string>
+    <string name="style_vibrant_about">The strongest version of the color.</string>
+    <string name="style_rainbow">Rainbow</string>
+    <string name="style_rainbow_about">Colorful accents on plain gray backgrounds.</string>
+    <string name="style_expressive">Expressive</string>
+    <string name="style_expressive_about">Swaps the main color for others that contrast with it.</string>
+    <string name="style_fidelity">Fidelity</string>
+    <string name="style_fidelity_about">Stays close to your color and adds its opposite.</string>
+    <string name="style_content">Content</string>
+    <string name="style_content_about">Stays close to your color and adds a neighboring one.</string>
+    <string name="style_fruit_salad">Fruit Salad</string>
+    <string name="style_fruit_salad_about">Mixes your color with a neighboring one, playfully.</string>
+    <string name="style_cmf">CMF</string>
+    <string name="style_cmf_about">Your exact color everywhere, backgrounds included.</string>
+    <string name="spec_title">Color version</string>
+    <string name="spec_2021_about">The original Material You rules.</string>
+    <string name="spec_2025_about">Changes Neutral, Tonal Spot, Vibrant and Expressive.</string>
+    <string name="spec_2026_about">Same as 2025, plus the CMF style.</string>
+    <string name="style_needs_2026">Needs version 2026</string>
+    <string name="style_needs_root">Needs root</string>
+    <string name="style_needs_android">Needs a newer Android</string>
+    <string name="styles_shizuku">With Shizuku, Android itself makes the palette: the version does not count and some styles need root.</string>
+
+    <!-- Buttons -->
+    <string name="apply">Apply</string>
+    <string name="restore">Restore</string>
+    <string name="try_again">Try again</string>
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="use">Use</string>
+    <string name="erase">Erase</string>
+    <string name="space">Space</string>
+
+    <!-- Saved themes -->
+    <string name="theme_name">Theme name</string>
+    <string name="theme_default_name">Theme %1$d</string>
+    <string name="save_new">Save new</string>
+    <string name="save">Save</string>
+    <string name="update">Update</string>
+    <string name="open">Open</string>
+    <string name="delete">Delete</string>
+    <string name="delete_confirm">Delete for good?</string>
+    <string name="themes_empty">No saved themes yet. Build a palette in the editor and tap Save theme.</string>
+    <string name="themes_save_failed">The theme could not be saved.</string>
+
+    <!-- Progress, shown above the buttons -->
+    <string name="status_asking_root">Asking for root access...</string>
+    <string name="status_asking_shizuku">No root. Looking for Shizuku...</string>
+    <string name="status_checking">Checking the system...</string>
+    <string name="status_backup">Backing up the original palette...</string>
+    <string name="status_applying">Applying the palette...</string>
+    <string name="status_restoring">Restoring the original palette...</string>
+    <string name="status_ready">All set. Pick a color and apply it.</string>
+    <string name="status_ready_shizuku">Using Shizuku: only changes Google apps and others with Material You. One UI itself needs root.</string>
+    <string name="status_ready_backup">All set. There is a backup of the original palette.</string>
+    <string name="status_applied">Done! Palette applied.</string>
+    <string name="status_applied_shizuku">Done! Color applied to the apps with Material You.</string>
+    <string name="status_restored">Original palette restored.</string>
+
+    <!-- Errors -->
+    <string name="error_no_root">No root access, and Shizuku is not running. Allow the app in Magisk, KernelSU or APatch, or start Shizuku, and try again.</string>
+    <string name="error_shizuku_denied">Shizuku is running, but this app is not allowed there. Allow it in Shizuku and try again.</string>
+    <string name="error_shizuku_failed">Shizuku could not open a shell. Restart it and try again.</string>
+    <string name="error_style_needs_root">This style needs root. Choose another one in Styles.</string>
+    <string name="error_setting">Android did not accept the color: %1$s</string>
+    <string name="error_no_palette">%1$s not found. Apply the Color palette once in Settings.</string>
+    <string name="error_bad_palette">Unexpected format in %1$s</string>
+    <string name="error_no_system_uid">su could not switch to uid 1000.</string>
+    <string name="error_unknown_version">This One UI uses other call numbers, nothing was changed: %1$s</string>
+    <string name="error_su_died">su stopped answering during the call. Try again.</string>
+    <string name="error_not_changed">The call was made, but the palette did not change. See: logcat -d | grep SWT_</string>
+    <string name="error_backup_failed">The backup could not be saved, nothing was changed.</string>
+    <string name="error_backup_invalid">The backup in %1$s is not valid, nothing was changed.</string>
+    <string name="error_no_backup">There is no valid backup in %1$s</string>
+    <string name="error_bad_style">Unexpected style in the backup, nothing was changed.</string>
+    <string name="error_backup_kept">Palette restored, but %1$s could not be deleted</string>
+</resources>

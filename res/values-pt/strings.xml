@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cores da One UI</string>
+    <string name="tab_editor">Editor</string>
+    <string name="tab_styles">Estilos</string>
+    <string name="tab_themes">Temas</string>
+
+    <!-- Editor -->
+    <string name="type_hex">Digitar</string>
+    <string name="palette">Paleta</string>
+    <string name="palette_original">Original</string>
+    <string name="palette_new">Nova</string>
+    <string name="palette_approximate">Prévia aproximada, com tons padrão</string>
+    <string name="palette_hint">Toque em uma cor para mudar só ela.</string>
+    <string name="palette_shizuku">Com o Shizuku só valem a cor principal e o estilo.</string>
+    <string name="accent_1">Destaque 1</string>
+    <string name="accent_2">Destaque 2</string>
+    <string name="accent_3">Destaque 3</string>
+    <string name="neutral_1">Neutro 1</string>
+    <string name="neutral_2">Neutro 2</string>
+    <string name="clear_edits">Desfazer edições</string>
+    <string name="save_theme">Salvar tema</string>
+    <string name="reset_color">Redefinir</string>
+
+    <!-- Styles, in the order of enum palette_style -->
+    <string name="style_classic">Clássico</string>
+    <string name="style_classic_about">O primeiro que o app teve. Mantém os cinzas do aparelho e a claridade de cada tom.</string>
+    <string name="style_neutral">Neutro</string>
+    <string name="style_neutral_about">Quase cinza, só com um toque da cor.</string>
+    <string name="style_monochrome">Monocromático</string>
+    <string name="style_monochrome_about">Só preto, branco e cinzas.</string>
+    <string name="style_tonal_spot">Ponto tonal</string>
+    <string name="style_tonal_spot_about">O padrão do Android: cores suaves.</string>
+    <string name="style_vibrant">Vibrante</string>
+    <string name="style_vibrant_about">A versão mais forte da cor.</string>
+    <string name="style_rainbow">Arco-íris</string>
+    <string name="style_rainbow_about">Destaques coloridos sobre fundos cinza.</string>
+    <string name="style_expressive">Expressivo</string>
+    <string name="style_expressive_about">Troca a cor principal por outras que contrastam com ela.</string>
+    <string name="style_fidelity">Fidelidade</string>
+    <string name="style_fidelity_about">Fica perto da sua cor e junta a cor oposta.</string>
+    <string name="style_content">Conteúdo</string>
+    <string name="style_content_about">Fica perto da sua cor e junta uma vizinha.</string>
+    <string name="style_fruit_salad">Salada de frutas</string>
+    <string name="style_fruit_salad_about">Mistura a sua cor com uma vizinha, de um jeito divertido.</string>
+    <string name="style_cmf">CMF</string>
+    <string name="style_cmf_about">A sua cor exata em tudo, até nos fundos.</string>
+    <string name="spec_title">Versão das cores</string>
+    <string name="spec_2021_about">As regras originais do Material You.</string>
+    <string name="spec_2025_about">Muda Neutro, Ponto tonal, Vibrante e Expressivo.</string>
+    <string name="spec_2026_about">Igual à 2025, mais o estilo CMF.</string>
+    <string name="style_needs_2026">Precisa da versão 2026</string>
+    <string name="style_needs_root">Precisa de root</string>
+    <string name="style_needs_android">Precisa de um Android mais novo</string>
+    <string name="styles_shizuku">Com o Shizuku, quem monta a paleta é o Android: a versão não conta e alguns estilos precisam de root.</string>
+
+    <!-- Buttons -->
+    <string name="apply">Aplicar</string>
+    <string name="restore">Restaurar</string>
+    <string name="try_again">Tentar de novo</string>
+    <string name="cancel">Cancelar</string>
+    <string name="done">Pronto</string>
+    <string name="use">Usar</string>
+    <string name="erase">Apagar</string>
+    <string name="space">Espaço</string>
+
+    <!-- Saved themes -->
+    <string name="theme_name">Nome do tema</string>
+    <string name="theme_default_name">Tema %1$d</string>
+    <string name="save_new">Salvar novo</string>
+    <string name="save">Salvar</string>
+    <string name="update">Atualizar</string>
+    <string name="open">Abrir</string>
+    <string name="delete">Excluir</string>
+    <string name="delete_confirm">Excluir mesmo?</string>
+    <string name="themes_empty">Nenhum tema salvo ainda. Monte uma paleta no editor e toque em Salvar tema.</string>
+    <string name="themes_save_failed">Não consegui salvar o tema.</string>
+
+    <!-- Progress, shown above the buttons -->
+    <string name="status_asking_root">Pedindo acesso root...</string>
+    <string name="status_asking_shizuku">Sem root. Procurando o Shizuku...</string>
+    <string name="status_checking">Conferindo o sistema...</string>
+    <string name="status_backup">Salvando o backup da paleta original...</string>
+    <string name="status_applying">Aplicando a paleta...</string>
+    <string name="status_restoring">Restaurando a paleta original...</string>
+    <string name="status_ready">Tudo certo. Escolha uma cor e aplique.</string>
+    <string name="status_ready_shizuku">Usando o Shizuku: só muda apps do Google e outros com Material You. A One UI em si precisa de root.</string>
+    <string name="status_ready_backup">Tudo certo. Há um backup da paleta original.</string>
+    <string name="status_applied">Pronto! Paleta aplicada.</string>
+    <string name="status_applied_shizuku">Pronto! Cor aplicada nos apps com Material You.</string>
+    <string name="status_restored">Paleta original restaurada.</string>
+
+    <!-- Errors -->
+    <string name="error_no_root">Sem acesso root, e o Shizuku não está rodando. Libere o app no Magisk, KernelSU ou APatch, ou inicie o Shizuku, e tente de novo.</string>
+    <string name="error_shizuku_denied">O Shizuku está rodando, mas este app não tem permissão nele. Autorize no Shizuku e tente de novo.</string>
+    <string name="error_shizuku_failed">O Shizuku não conseguiu abrir um shell. Reinicie o Shizuku e tente de novo.</string>
+    <string name="error_style_needs_root">Este estilo precisa de root. Escolha outro em Estilos.</string>
+    <string name="error_setting">O Android não aceitou a cor: %1$s</string>
+    <string name="error_no_palette">Não achei %1$s. Aplique uma vez a Paleta de cores nas Configurações.</string>
+    <string name="error_bad_palette">Formato inesperado em %1$s</string>
+    <string name="error_no_system_uid">O su não conseguiu virar uid 1000.</string>
+    <string name="error_unknown_version">Esta One UI usa outra numeração, nada foi alterado: %1$s</string>
+    <string name="error_su_died">O su parou de responder durante a chamada. Tente de novo.</string>
+    <string name="error_not_changed">A chamada foi feita, mas a paleta não mudou. Veja: logcat -d | grep SWT_</string>
+    <string name="error_backup_failed">Não consegui salvar o backup, nada foi alterado.</string>
+    <string name="error_backup_invalid">O backup em %1$s está inválido, nada foi alterado.</string>
+    <string name="error_no_backup">Não há backup válido em %1$s</string>
+    <string name="error_bad_style">Estilo inesperado no backup, nada foi alterado.</string>
+    <string name="error_backup_kept">Paleta restaurada, mas não consegui apagar %1$s</string>
+</resources>

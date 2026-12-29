@@ -1,0 +1,66 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # fixed, because it runs with the signing key at hand
+  VAPK_COMMIT: 5be899a2ba82ce0d3193fe594650b287a2f95454
+  BUILD_TOOLS: 34.0.0
+  NDK: 27.2.12479018
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install the Android SDK and NDK
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --install "platforms;android-34" \
+            "build-tools;$BUILD_TOOLS" "ndk;$NDK" > /dev/null
+          echo "$ANDROID_HOME/build-tools/$BUILD_TOOLS" >> "$GITHUB_PATH"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+
+      - name: Build vapk
+        run: |
+          git init -q "$RUNNER_TEMP/vapk"
+          cd "$RUNNER_TEMP/vapk"
+          git fetch -q --depth 1 https://github.com/trindadedev13/vapk "$VAPK_COMMIT"
+          git checkout -q FETCH_HEAD
+          # vapk is written for Android's libc. In glibc, struct DIR is called
+          # __dirstream, and fcntl.h has to be included.
+          CFLAGS="-D__dirstream=DIR -include fcntl.h" ruby make.rb
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      - name: Build and sign the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Set the secrets KEYSTORE_BASE64 and KEYSTORE_PASSWORD (see README.md)"
+            exit 1
+          fi
+          trap 'rm -f oneui-cores.keystore' EXIT
+          (umask 077; base64 -d <<< "$KEYSTORE_BASE64" > oneui-cores.keystore)
+          vapk run .
+          apksigner verify --print-certs .build/signed.apk
+          mv .build/signed.apk oneui-colors.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oneui-colors
+          path: oneui-colors.apk
+          if-no-files-found: error
