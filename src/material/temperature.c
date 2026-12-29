@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only AND Apache-2.0 */
 /* Port of Google's material-color-utilities (Copyright 2021-2025 Google LLC) to
  * C. Licensed under the Apache License, Version 2.0; see
- * third_party/material-color-utilities/LICENSE. */
+ * libs/material-color-utilities/LICENSE. */
 #include "material/temperature.h"
 
 #include <math.h>

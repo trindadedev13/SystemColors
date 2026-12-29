@@ -2,7 +2,7 @@ name: VulkUI
 
 on:
   push:
-    paths: ["vendor/vulkui/**", ".github/workflows/vulkui.yml"]
+    paths: ["libs/vulkui/**", ".github/workflows/vulkui.yml"]
   workflow_dispatch:
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
             font=$(fc-list : file | grep -m1 'Roboto-Regular\.ttf' | cut -d: -f1)
             tests="-DVULKUI_TESTS=ON -DVULKUI_TEST_FONT=$font"
           fi
-          cmake -S vendor/vulkui -B build -DCMAKE_BUILD_TYPE=Release -DVULKUI_EXAMPLES=ON $tests
+          cmake -S libs/vulkui -B build -DCMAKE_BUILD_TYPE=Release -DVULKUI_EXAMPLES=ON $tests
           cmake --build build --config Release --parallel
 
       - name: Test
@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
       - name: Build
         run: |
-          cmake -S vendor/vulkui -B build -DVULKUI_EXAMPLES=ON \
+          cmake -S libs/vulkui -B build -DVULKUI_EXAMPLES=ON \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26
           cmake --build build --parallel

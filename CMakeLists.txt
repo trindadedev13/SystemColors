@@ -18,7 +18,7 @@ if(NOT ANDROID)
   set(VULKUI_APP OFF) # only Android has this app
   set(VULKUI_TEST_FONT ${TEST_FONT})
 endif()
-add_subdirectory(vendor/vulkui)
+add_subdirectory(libs/vulkui)
 
 # Everything that does not depend on Android, so the tests can run on a PC.
 add_library(core STATIC

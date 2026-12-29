@@ -24,7 +24,7 @@ uninstalling the app or clearing its data deletes them all.
 
 They are Android's, from a C port of Google's
 [material-color-utilities](https://github.com/material-foundation/material-color-utilities)
-(Apache 2.0, license in `third_party/`).
+(Apache 2.0, license in `libs/material-color-utilities`).
 
 - **2021:** the original rules.
 - **2025:** changes Neutral, Tonal Spot, Vibrant and Expressive. The others stay
@@ -117,7 +117,7 @@ create `res/values-xx/strings.xml`.
 `settings.c` keeps what was chosen in the settings.
 
 The buttons, text, Vulkan and `NativeActivity` parts are in a library of their own,
-[VulkUI](vendor/vulkui/README.md), in `vendor/vulkui`. It knows nothing about this app
+[VulkUI](libs/vulkui/README.md), in `libs/vulkui`. It knows nothing about this app
 and can be used in others.
 
 Shizuku only talks to a `ContentProvider`, which can't be written in C. That is why
@@ -142,4 +142,4 @@ lavapipe, and the validation layers.
 
 [GPLv3](LICENSE). The styles and versions in `src/material` are a port of Google's
 material-color-utilities, which is under the Apache License 2.0
-(`third_party/material-color-utilities/LICENSE`).
+(`libs/material-color-utilities/LICENSE`).
