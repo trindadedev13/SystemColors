@@ -9,7 +9,7 @@ static jclass provider;
 static jmethodID open_shell;
 
 /* what openShell() returns when there is no shell */
-static const int errors[] = { R_string_error_no_root,
+static const int errors[] = { R_string_error_shizuku_not_running,
                               R_string_error_shizuku_denied,
                               R_string_error_shizuku_failed };
 

@@ -31,11 +31,9 @@ add_test(NAME theme COMMAND theme_test)
 # Draws the real interface on a headless Vulkan surface. Needs a driver with
 # VK_EXT_headless_surface (lavapipe), the validation layers and a .ttf:
 #   cmake -B build -DTEST_FONT=/path/Roboto-Regular.ttf
-set(TEST_FONT "" CACHE FILEPATH "Font for the UI test")
-add_executable(ui_test ui_test.c test_strings.c capture.c)
-target_link_libraries(ui_test PRIVATE core)
+add_executable(ui_test ui_test.c test_strings.c)
+target_link_libraries(ui_test PRIVATE core vkui_headless)
 target_include_directories(ui_test PRIVATE .)
-target_compile_definitions(core PRIVATE RENDERER_CAPTURE)
 if(TEST_FONT)
   add_test(NAME ui COMMAND ui_test ${TEST_FONT} ${PROJECT_SOURCE_DIR}/res/values-pt/strings.xml
     ${CMAKE_CURRENT_BINARY_DIR})

@@ -3,6 +3,7 @@
 #include "palette/color.h"
 
 #include <math.h>
+#include <stdbool.h>
 
 struct linear_rgb {
         double r, g, b;
@@ -98,46 +99,4 @@ uint32_t lch_to_rgb(double l, double chroma, double hue)
 uint32_t gray_from_lightness(double l)
 {
         return to_byte(lab_f_inverse((l + 16) / 116)) * 0x010101u;
-}
-
-void rgb_to_hsv(uint32_t rgb, float *h, float *s, float *v)
-{
-        float r = (float)((rgb >> 16) & 255) / 255;
-        float g = (float)((rgb >> 8) & 255) / 255;
-        float b = (float)(rgb & 255) / 255;
-        float max = fmaxf(r, fmaxf(g, b)), d = max - fminf(r, fminf(g, b));
-
-        *v = max;
-        if (max > 0)
-                *s = d / max;
-        if (d <= 0)
-                return;
-        if (max == r)
-                *h = (g - b) / d;
-        else if (max == g)
-                *h = 2 + (b - r) / d;
-        else
-                *h = 4 + (r - g) / d;
-        *h /= 6;
-        if (*h < 0)
-                *h += 1;
-}
-
-static uint32_t hsv_channel(float h, float s, float v, float offset)
-{
-        float k = fmodf(h * 6 + offset, 6);
-        float m = fmaxf(fminf(k, fminf(4 - k, 1)), 0);
-
-        return (uint32_t)((v - v * s * m) * 255 + 0.5f);
-}
-
-uint32_t hsv_to_rgb(float h, float s, float v)
-{
-        return hsv_channel(h, s, v, 5) << 16 | hsv_channel(h, s, v, 3) << 8 |
-               hsv_channel(h, s, v, 1);
-}
-
-bool color_is_light(uint32_t rgb)
-{
-        return rgb_to_lab(rgb).l > 60;
 }

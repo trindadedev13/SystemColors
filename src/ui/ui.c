@@ -6,27 +6,28 @@
 #include "strings.h"
 #include "theme/editor.h"
 #include "ui/pages.h"
-#include "ui/widgets.h"
 
 #define MAX_WIDTH 520 /* dp, for tablets */
-#define HEADER_HEIGHT (72 + 40 + 14)
+#define TITLE_HEIGHT 72
 
-enum page { PAGE_EDITOR, PAGE_STYLES, PAGE_THEMES, PAGE_COUNT };
+/* tones of accent 1: 200 for the dark theme, 600 for the light one */
+#define ACCENT_DARK 4
+#define ACCENT_LIGHT 8
+
+/* the settings are a page without a tab */
+enum page {
+        PAGE_EDITOR,
+        PAGE_STYLES,
+        PAGE_THEMES,
+        TAB_COUNT,
+        PAGE_SETTINGS = TAB_COUNT
+};
 
 static enum page current;
-static struct scroll scrolls[PAGE_COUNT];
-static float page_heights[PAGE_COUNT]; /* from the previous frame */
-static double last_time;
-
-bool ui_init(const uint8_t *font, float density, struct atlas *atlas)
-{
-        draw_density = density > 0 ? density : 1;
-        return text_init(font, draw_density, atlas);
-}
 
 bool ui_back(void)
 {
-        if (sheet_back())
+        if (sheet_back() || access_dialog_back())
                 return true;
         if (current != PAGE_EDITOR) {
                 current = PAGE_EDITOR;
@@ -35,24 +36,75 @@ bool ui_back(void)
         return false;
 }
 
-static float header(float x, float y, float w)
+/* The accent comes from the palette being edited, so the app itself is a
+ * preview of it. */
+static void update_theme(struct vkui *ui, bool dark)
 {
-        struct rect tabs = { x, y + dp(72), w, dp(40) };
-        const char *labels[PAGE_COUNT] = { strings_get(R_string_tab_editor),
-                                           strings_get(R_string_tab_styles),
-                                           strings_get(R_string_tab_themes) };
-        int page;
+        const int32_t *colors = editor_theme()->colors;
+        uint32_t accent = (uint32_t)colors[dark ? ACCENT_DARK : ACCENT_LIGHT];
+        struct vkui_theme theme = vkui_default_theme(dark, accent & 0xffffff);
 
-        text_draw(FONT_TITLE, x + dp(8), y + dp(48), style.text,
-                  strings_get(R_string_app_name), true);
-        page = segmented(tabs, ID_TAB, labels, PAGE_COUNT, (int)current);
-        if (page != (int)current)
-                themes_page_reset();
-        current = (enum page)page;
-        return dp(HEADER_HEIGHT);
+        vkui_set_theme(ui, &theme);
 }
 
-static float page_contents(float x, float y, float w,
+static void open_page(enum page page)
+{
+        if (page != current)
+                themes_page_reset();
+        current = page;
+}
+
+/* three sliders */
+static void settings_button(struct vkui *ui, struct vkui_rect r)
+{
+        static const float knobs[3] = { 0.7f, 0.3f, 0.6f };
+        const struct vkui_theme *t = vkui_theme(ui);
+        bool open = current == PAGE_SETTINGS;
+        uint32_t back = open ? t->accent : t->control;
+        uint32_t front = open ? t->on_accent : t->text;
+        struct vkui_rect line = { r.x + vkui_dp(ui, 11), 0, vkui_dp(ui, 18),
+                                  vkui_dp(ui, 2) };
+        int i;
+
+        if (vkui_clicked(ui, ID_SETTINGS, r))
+                open_page(open ? PAGE_EDITOR : PAGE_SETTINGS);
+        if (vkui_is_held(ui, ID_SETTINGS))
+                back = vkui_mix(back, front, 0.15f);
+        vkui_draw_rect(ui, r, r.h / 2, back);
+        for (i = 0; i < 3; ++i) {
+                float x = line.x + line.w * knobs[i];
+
+                line.y = r.y + vkui_dp(ui, 13 + 6 * (float)i);
+                vkui_draw_rect(ui, line, line.h / 2, front);
+                vkui_draw_circle(ui, x, line.y + line.h / 2, vkui_dp(ui, 3.5f),
+                                 back);
+                vkui_draw_circle(ui, x, line.y + line.h / 2, vkui_dp(ui, 2.5f),
+                                 front);
+        }
+}
+
+static void header(struct vkui *ui, struct vkui_column *c)
+{
+        const char *labels[TAB_COUNT] = { strings_get(R_string_tab_editor),
+                                          strings_get(R_string_tab_styles),
+                                          strings_get(R_string_tab_themes) };
+        struct vkui_rect title = vkui_next(c, vkui_dp(ui, TITLE_HEIGHT));
+        struct vkui_rect tabs = vkui_next(c, vkui_dp(ui, 40));
+        struct vkui_rect icon = { title.x + title.w - vkui_dp(ui, 40),
+                                  title.y + vkui_dp(ui, 18), vkui_dp(ui, 40),
+                                  vkui_dp(ui, 40) };
+
+        vkui_text_fit(ui, VKUI_FONT_TITLE, title.x + vkui_dp(ui, 8),
+                      title.y + vkui_dp(ui, 48), title.w - vkui_dp(ui, 60),
+                      vkui_theme(ui)->text, strings_get(R_string_app_name),
+                      true);
+        settings_button(ui, icon);
+        open_page((enum page)vkui_segmented(ui, ID_TAB, tabs, labels, TAB_COUNT,
+                                            (int)current));
+        c->y += vkui_dp(ui, 14);
+}
+
+static float page_contents(struct vkui *ui, float x, float y, float w,
                            const struct task_status *status)
 {
         bool opened = false;
@@ -60,78 +112,47 @@ static float page_contents(float x, float y, float w,
 
         switch (current) {
         case PAGE_STYLES:
-                return styles_page(x, y, w, status);
+                return styles_page(ui, x, y, w, status);
         case PAGE_THEMES:
-                h = themes_page(x, y, w, &opened);
+                h = themes_page(ui, x, y, w, &opened);
                 if (opened) {
                         current = PAGE_EDITOR;
-                        scrolls[PAGE_EDITOR].offset = 0;
+                        vkui_scroll_to(ui, ID_PAGE + PAGE_EDITOR, 0);
                 }
                 return h;
+        case PAGE_SETTINGS:
+                return settings_page(ui, x, y, w, status);
         default:
-                return editor_page(x, y, w, status);
+                return editor_page(ui, x, y, w, status);
         }
 }
 
-static void draw_page(float x, float w, const struct screen *screen,
-                      float bottom, const struct task_status *status, float dt)
+void ui_frame(struct vkui *ui, const struct task_status *status)
 {
+        const struct vkui_frame *f = vkui_current_frame(ui);
+        float w = fminf(f->width - vkui_dp(ui, 24), vkui_dp(ui, MAX_WIDTH));
+        float x = (f->width - w) / 2, bar;
         enum page page = current; /* a tap may change it */
-        struct scroll *scroll = &scrolls[page];
-        float visible = bottom - screen->top, y, h;
+        struct vkui_rect area = { x, f->inset_top, w, 0 };
+        struct vkui_column list;
 
-        input_clip(screen->top, bottom);
-        input_scroll(scroll, fmaxf(0, page_heights[page] - visible), dt);
+        editor_set_device(status->original, f->dark);
+        update_theme(ui, f->dark);
+        bar = f->height - f->inset_bottom - action_bar_height(ui, w, status);
+        area.h = bar - area.y;
 
-        y = screen->top - floorf(scroll->offset);
-        h = header(x, y, w);
-        if (current == page) {
-                h += page_contents(x, y + h, w, status);
-                page_heights[page] = h + dp(16);
-        }
+        list = vkui_scroll_begin(ui, ID_PAGE + page, area, 0);
+        header(ui, &list);
+        if (current == page)
+                list.y += page_contents(ui, x, list.y, w, status) +
+                          vkui_dp(ui, 16);
+        vkui_scroll_end(ui, ID_PAGE + page, &list);
+        action_bar(ui, x, bar, w, status);
 
-        /* hides the page behind the status bar */
-        if (scroll->offset > 0) {
-                struct rect r = { -2, -2, screen->width + 4, screen->top + 2 };
-
-                draw_rect(r, 0, style.background);
-        }
-}
-
-struct ui_output ui_frame(const struct screen *screen,
-                          const struct touch_event *event,
-                          const struct task_status *status)
-{
-        struct ui_output out;
-        float w = fminf(screen->width - dp(24), dp(MAX_WIDTH));
-        float x = (screen->width - w) / 2;
-        float bar =
-                screen->height - screen->bottom - action_bar_height(w, status);
-        float dt = clampf((float)(screen->time - last_time), 0, 0.05f);
-        bool had_sheet = sheet_current() != SHEET_NONE;
-
-        last_time = screen->time;
-        editor_set_device(status->original, screen->dark);
-        style_update(editor_theme()->colors, screen->dark);
-        draw_begin(screen->height);
-        input_begin(event);
-
-        /* nothing behind an open sheet can be touched */
-        input_mute(had_sheet);
-        draw_page(x, w, screen, bar, status, dt);
-        input_clip(0, screen->height);
-        action_bar(x, bar, w, screen, status);
-
-        if (sheet_current() != SHEET_NONE) {
-                /* the tap that opened the sheet must not hit it too */
-                input_mute(!had_sheet);
-                sheet_draw(x, w, screen);
-        }
-
-        out.animating = status->busy || (!(event && event->down) &&
-                                         scrolls[current].velocity != 0);
-        input_end();
-        out.vertices = draw_vertices(&out.count);
-        out.background = style.background;
-        return out;
+        if (sheet_current() != SHEET_NONE)
+                sheet_draw(ui, w);
+        else
+                access_dialog(ui, status);
+        if (status->busy)
+                vkui_animate(ui);
 }

@@ -26,6 +26,7 @@ struct task_status {
         bool ready; /* everything was checked */
         enum access access;
         int android_sdk; /* only with ACCESS_SHELL */
+        bool no_access; /* the last task found neither root nor Shizuku */
         bool failed; /* message is an error */
         bool has_backup;
         bool has_original; /* original came from the device */
@@ -36,6 +37,9 @@ struct task_status {
 /* fn is called from the worker whenever the state changes; NULL turns it off */
 void task_set_listener(void (*fn)(void *), void *arg);
 void task_get_status(struct task_status *);
+
+/* for the next tasks */
+void task_set_access_mode(enum access_mode);
 
 /* does not block; false if another task is running. request: only TASK_APPLY */
 bool task_start(enum task, const struct palette_request *);

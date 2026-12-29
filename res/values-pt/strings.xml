@@ -54,6 +54,22 @@
     <string name="style_needs_android">Precisa de um Android mais novo</string>
     <string name="styles_shizuku">Com o Shizuku, quem monta a paleta é o Android: a versão não conta e alguns estilos precisam de root.</string>
 
+    <!-- Settings, and the dialog that appears without access -->
+    <string name="access_title">Acesso</string>
+    <string name="access_now_root">Em uso agora: root.</string>
+    <string name="access_now_shizuku">Em uso agora: Shizuku.</string>
+    <string name="access_now_none">Nenhum está ativo agora.</string>
+    <string name="access_now_checking">Verificando...</string>
+    <string name="access_auto">Automático</string>
+    <string name="access_auto_about">Root, se tiver; senão, Shizuku.</string>
+    <string name="access_root">Root</string>
+    <string name="access_root_about">Muda toda a One UI, cor por cor. Precisa de Magisk, KernelSU ou APatch.</string>
+    <string name="access_shizuku">Shizuku</string>
+    <string name="access_shizuku_about">Sem root. Só muda apps do Google e outros com Material You, usando a cor principal e o estilo.</string>
+    <string name="access_dialog_title">Escolha como mudar as cores</string>
+    <string name="activate">Ativar</string>
+    <string name="not_now">Agora não</string>
+
     <!-- Buttons -->
     <string name="apply">Aplicar</string>
     <string name="restore">Restaurar</string>
@@ -91,7 +107,9 @@
     <string name="status_restored">Paleta original restaurada.</string>
 
     <!-- Errors -->
-    <string name="error_no_root">Sem acesso root, e o Shizuku não está rodando. Libere o app no Magisk, KernelSU ou APatch, ou inicie o Shizuku, e tente de novo.</string>
+    <string name="error_no_access">Sem acesso root, e o Shizuku não está rodando. Libere o app no Magisk, KernelSU ou APatch, ou inicie o Shizuku, e tente de novo.</string>
+    <string name="error_root_denied">Sem acesso root. Libere o app no Magisk, KernelSU ou APatch e tente de novo.</string>
+    <string name="error_shizuku_not_running">O Shizuku não está rodando. Abra o app dele, inicie e tente de novo.</string>
     <string name="error_shizuku_denied">O Shizuku está rodando, mas este app não tem permissão nele. Autorize no Shizuku e tente de novo.</string>
     <string name="error_shizuku_failed">O Shizuku não conseguiu abrir um shell. Reinicie o Shizuku e tente de novo.</string>
     <string name="error_style_needs_root">Este estilo precisa de root. Escolha outro em Estilos.</string>

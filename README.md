@@ -13,8 +13,11 @@ Written in C, with `NativeActivity` and a UI drawn entirely with Vulkan.
 - **Apply and Restore:** the backup of the original palette is in
   `/data/adb/oneui_paleta_original.txt`, the same file the script uses.
 
-Needs Android 12 or newer, Vulkan and root (Magisk, KernelSU or APatch). Without
-root it uses Shizuku, with limits (see below). Themes are kept in the app's data:
+- **Settings** (the icon at the top): choose between root and Shizuku, or let the app
+  decide. If none is active, a dialog asks for one when the app opens.
+
+Needs Android 12 or newer, Vulkan and either root (Magisk, KernelSU or APatch) or
+Shizuku, which has limits (see below). Themes are kept in the app's data:
 uninstalling the app or clearing its data deletes them all.
 
 ## Styles and versions
@@ -104,20 +107,24 @@ create `res/values-xx/strings.xml`.
 
 | Folder in `src` | What it has |
 | --- | --- |
-| `android/` | NativeActivity callbacks, drawing thread, touch, strings and font |
-| `ui/` | pages (`*_page.c`), sheets (`*_sheet.c`), buttons, text and shapes |
+| `android/` | entry point, strings and Shizuku |
+| `ui/` | pages (`*_page.c`), sheets (`*_sheet.c`) and the access dialog |
 | `theme/` | the palette being edited and the saved themes |
 | `palette/` | color math, the Classic style and reading the palette |
 | `material/` | Material You styles and versions |
 | `root/` | `su` or Shizuku, what is done with each and the thread that does it |
-| `vk/` | Vulkan renderer; the rest of the app only uses `renderer.h` |
+
+`settings.c` keeps what was chosen in the settings.
+
+The buttons, text, Vulkan and `NativeActivity` parts are in a library of their own,
+[VkUi](vkui/README.md), in the `vkui` folder. It knows nothing about this app and can be
+used in others.
 
 Shizuku only talks to a `ContentProvider`, which can't be written in C. That is why
 there are two classes in `java/`, which ask for the permission and open a shell; the
 rest is C.
 
-A new `.c` file goes in the list in `CMakeLists.txt`. If you change a shader, run
-`shaders/build.sh` (it uses `glslangValidator`).
+A new `.c` file goes in the list in `CMakeLists.txt`.
 
 ## Tests on the computer
 
@@ -128,5 +135,5 @@ cmake --build build && ctest --test-dir build --output-on-failure
 
 They compare the app with the original script (with fake `su` and `service`) and the
 styles with Google's code, simulate Shizuku, test the themes and use the interface with
-taps. The interface test needs a Vulkan driver with `VK_EXT_headless_surface`, such as
+taps. The tests of VkUi run too. The interface test needs a Vulkan driver with `VK_EXT_headless_surface`, such as
 lavapipe, and the validation layers.

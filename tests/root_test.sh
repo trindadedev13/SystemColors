@@ -59,7 +59,11 @@ expect() { # expected message, description, command...
   check $? "$what: $got"
 }
 reset
-expect error_no_root "no root" env FAKE_NO_ROOT=1 "$root_tool" custom
+expect error_no_access "no root" env FAKE_NO_ROOT=1 "$root_tool" custom
+expect error_shizuku_not_running "root is there, but Shizuku was chosen" "$root_tool" use:shizuku custom
+expect error_root_denied "only root" env FAKE_NO_ROOT=1 FAKE_SHIZUKU=ok "$root_tool" use:root custom
+got=$(FAKE_SHIZUKU=ok "$root_tool" use:shizuku check use:root check | sed 's/ .*//' | tr '\n' ' ')
+[[ $got = "status_ready_shizuku status_ready"* && $got != *shizuku*shizuku* ]]; check $? "from Shizuku to root: $got"
 expect error_unknown_version "another One UI" env FAKE_OTHER_VERSION=1 "$root_tool" custom
 expect error_no_backup "restore without backup" "$root_tool" restore
 echo junk > "$BKP"; expect error_backup_invalid "broken backup" "$root_tool" custom

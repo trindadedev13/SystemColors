@@ -3,20 +3,23 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
-#include "capture.h"
+#include "headless.h"
+#include "root/shell.h"
+#include "root/task.h"
+#include "settings.h"
 #include "strings.h"
 #include "test_strings.h"
 #include "theme/editor.h"
 #include "theme/theme_store.h"
-#include "ui/draw.h"
 #include "ui/pages.h"
-#include "ui/text.h"
 #include "ui/ui.h"
 
-static struct screen screen = { .top = 90, .bottom = 60 };
+static struct vkui *ui;
+static struct vkui_frame screen = { .inset_top = 90, .inset_bottom = 60 };
 static struct task_status status;
-static uint8_t *font;
+static struct vkui_config config;
 static const char *out_dir;
 static int failures;
 
@@ -26,77 +29,54 @@ static void check(bool ok, const char *what)
         failures += !ok;
 }
 
-static VkResult headless(VkInstance instance, PFN_vkGetInstanceProcAddr get,
-                         void *arg, VkSurfaceKHR *surface)
-{
-        VkHeadlessSurfaceCreateInfoEXT info = {
-                .sType = VK_STRUCTURE_TYPE_HEADLESS_SURFACE_CREATE_INFO_EXT
-        };
-
-        (void)arg;
-        return ((PFN_vkCreateHeadlessSurfaceEXT)get(
-                instance, "vkCreateHeadlessSurfaceEXT"))(instance, &info, NULL,
-                                                         surface);
-}
-
 static void open_screen(int width, int height, float density)
 {
-        struct atlas atlas;
-        struct renderer_platform p = { VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME,
-                                       headless,
-                                       NULL,
-                                       (uint32_t)width,
-                                       (uint32_t)height,
-                                       true };
-
         screen.width = (float)width;
         screen.height = (float)height;
-        if (!ui_init(font, density, &atlas) || !renderer_init(&p, &atlas)) {
-                printf("FAIL Vulkan: %s\n", renderer_error());
+        if (!ui) {
+                config.density = density;
+                ui = vkui_create(&config);
+        }
+        if (!ui || !vkui_set_density(ui, density) ||
+            !headless_attach(ui, (uint32_t)width, (uint32_t)height)) {
+                printf("FAIL %s\n", ui ? vkui_error(ui) : "vkui_create");
                 exit(1);
         }
 }
 
-static struct ui_output frame(const struct touch_event *e)
+static void frame(const struct vkui_touch *touch)
 {
         screen.time += 0.016;
-        return ui_frame(&screen, e, &status);
+        screen.touch = touch;
+        vkui_begin(ui, &screen);
+        ui_frame(ui, &status);
+        vkui_end(ui);
 }
 
 static void picture(const char *name)
 {
-        struct ui_output o;
         char path[512];
-        uint32_t w, h, i;
-        uint8_t *px;
-        FILE *f;
+        int i;
 
         /* several frames, to go through all the swapchain images */
         for (i = 0; i < 6; ++i) {
-                o = frame(NULL);
-                if (renderer_draw(o.vertices, o.count, o.background) ==
-                    RENDER_FAILED) {
-                        printf("FAIL draw: %s\n", renderer_error());
+                frame(NULL);
+                if (vkui_present(ui) == VKUI_FAILED) {
+                        printf("FAIL draw: %s\n", vkui_error(ui));
                         exit(1);
                 }
         }
-        printf("     %s: %zu of %d vertices\n", name, o.count, MAX_VERTICES);
-        check(o.count < MAX_VERTICES, "the frame fits");
-        px = renderer_capture(&w, &h);
         snprintf(path, sizeof path, "%s/%s.ppm", out_dir, name);
-        f = fopen(path, "wb");
-        fprintf(f, "P6\n%u %u\n255\n", w, h);
-        for (i = 0; i < w * h; ++i)
-                fwrite(px + i * 4, 1, 3, f);
-        fclose(f);
-        free(px);
+        check(headless_save(ui, path), name);
 }
 
 static void touch(float x, float y, bool pressed, bool released)
 {
-        struct touch_event e = { x, y, !released, pressed, released, false };
+        struct vkui_touch t = { x, y, !released, pressed, released, false };
 
-        frame(&e);
+        frame(&t);
+        if (released)
+                frame(NULL);
 }
 
 static void tap(float x, float y)
@@ -117,52 +97,10 @@ static void drag(float x, float y0, float y1)
                 frame(NULL);
 }
 
-/* Finds a text on the screen: the atlas coordinates identify the glyphs. */
-static bool find_label(const char *s, float *x, float *y)
-{
-        static struct vertex now[MAX_VERTICES], glyphs[1024];
-        const struct vertex *v;
-        size_t n, count, i, j;
-        int size;
-
-        v = draw_vertices(&count);
-        memcpy(now, v, count * sizeof *v);
-        for (size = 0; size < FONT_COUNT; ++size) {
-                draw_begin(screen.height);
-                text_draw((enum font)size, 100, 100, 0xffffffff, s, false);
-                v = draw_vertices(&n);
-                if (n > 1024)
-                        return false;
-                memcpy(glyphs, v, n * sizeof *v);
-                /* the last match is the one on top; bold text has each glyph twice */
-                for (i = count; i-- > 0;) {
-                        for (j = 0; j < n; j += 6) {
-                                size_t a = i + j, b = i + 2 * j;
-                                bool plain = a < count &&
-                                             now[a].u == glyphs[j].u &&
-                                             now[a].v == glyphs[j].v &&
-                                             now[a].mode == MODE_TEXT;
-                                bool bold = b < count &&
-                                            now[b].u == glyphs[j].u &&
-                                            now[b].v == glyphs[j].v &&
-                                            now[b].mode == MODE_TEXT;
-                                if (!plain && !bold)
-                                        break;
-                        }
-                        if (j >= n && n > 0 && i % 6 == 0) {
-                                *x = now[i].x + 4;
-                                *y = now[i].y + 4;
-                                return true;
-                        }
-                }
-        }
-        return false;
-}
-
 static bool find_text(int string_id, float *x, float *y)
 {
         frame(NULL);
-        return find_label(strings_get(string_id), x, y);
+        return vkui_find_text(ui, strings_get(string_id), x, y);
 }
 
 static void tap_text(int string_id)
@@ -193,25 +131,26 @@ static void swatch_position(int index, float *x, float *y)
         static const int rows[] = { R_string_accent_1, R_string_accent_2,
                                     R_string_accent_3, R_string_neutral_1,
                                     R_string_neutral_2 };
-        float left = dp(12 + 16), width = screen.width - 2 * left;
+        float left = vkui_dp(ui, 12 + 16), width = screen.width - 2 * left;
 
         check(find_text(rows[index / PALETTE_TONES], x, y), "row label");
         *x = left +
              width * ((float)(index % PALETTE_TONES) + 0.5f) / PALETTE_TONES;
-        *y += dp(26);
+        *y += vkui_dp(ui, 26);
 }
 
 static void type_hex(const char *hex)
 {
         static const char keys[] = "1234567890ABCDEF";
-        float left = dp(12 + 16), width = screen.width - 2 * left;
-        float bottom = screen.height - screen.bottom - dp(12);
+        float left = vkui_dp(ui, 12 + 16), width = screen.width - 2 * left;
+        float bottom = screen.height - screen.inset_bottom - vkui_dp(ui, 12);
 
         for (; *hex; ++hex) {
                 int i = (int)(strchr(keys, *hex) - keys);
 
                 tap(left + width * ((float)(i % 4) + 0.5f) / 4,
-                    bottom - dp(50 + 58 * (4 - (float)(i / 4))) + dp(25));
+                    bottom - vkui_dp(ui, 50 + 58 * (4 - (float)(i / 4))) +
+                            vkui_dp(ui, 25));
         }
 }
 
@@ -271,10 +210,11 @@ static void test_themes(void)
         for (i = 0; i < 10; ++i)
                 tap_text(R_string_erase);
         for (i = 0; i < 4; ++i)
-                tap(dp(12 + 16) + (screen.width - 2 * dp(12 + 16)) *
-                                          ((float)i + 0.5f) / 10,
-                    screen.height - screen.bottom -
-                            dp(12 + 52 + 12 + 3 * 49 + 22));
+                tap(vkui_dp(ui, 12 + 16) +
+                            (screen.width - 2 * vkui_dp(ui, 12 + 16)) *
+                                    ((float)i + 0.5f) / 10,
+                    screen.height - screen.inset_bottom -
+                            vkui_dp(ui, 12 + 52 + 12 + 3 * 49 + 22));
         picture("save");
         tap_text(R_string_save);
         check(sheet_current() == SHEET_NONE && theme_store_count() == 1,
@@ -318,7 +258,7 @@ static float spec_y(void)
         float x, y;
 
         check(find_text(R_string_spec_title, &x, &y), "version title");
-        return y + dp(14 + 20);
+        return y + vkui_dp(ui, 14 + 20);
 }
 
 static void test_styles(void)
@@ -366,6 +306,110 @@ static void test_styles(void)
         status.message.string_id = R_string_status_ready_backup;
 }
 
+/* the choice starts a real check, which must end before the next one */
+static struct task_status wait_task(void)
+{
+        struct task_status s;
+
+        do {
+                usleep(5000);
+                task_get_status(&s);
+        } while (s.busy);
+        return s;
+}
+
+static bool saved(const char *dir, const char *expected)
+{
+        char path[256], line[64] = "";
+        FILE *f;
+
+        snprintf(path, sizeof path, "%s/settings.txt", dir);
+        f = fopen(path, "r");
+        if (!f)
+                return false;
+        if (!fgets(line, sizeof line, f))
+                line[0] = '\0';
+        fclose(f);
+        return strcmp(line, expected) == 0;
+}
+
+static void test_settings(const char *dir)
+{
+        const struct task_status before = status;
+        const float icon_x = screen.width - vkui_dp(ui, 12 + 20);
+        const float icon_y = screen.inset_top + vkui_dp(ui, 18 + 20);
+
+        while (ui_back())
+                ;
+        tap(icon_x, icon_y);
+        check(shows(R_string_access_title) && shows(R_string_access_now_root),
+              "opens the settings");
+        picture("settings");
+        tap_text(R_string_access_root);
+        wait_task();
+        check(settings_access_mode() == ACCESS_MODE_ROOT &&
+                      saved(dir, "access=root\n"),
+              "chooses root");
+        tap_text(R_string_access_auto);
+        wait_task();
+        settings_open(dir);
+        check(settings_access_mode() == ACCESS_MODE_AUTO, "and automatic");
+        status.busy = true;
+        tap_text(R_string_access_root);
+        check(settings_access_mode() == ACCESS_MODE_AUTO,
+              "not while something is running");
+        status.busy = false;
+        check(ui_back() && !shows(R_string_access_title), "back closes it");
+
+        /* without access */
+        status.access = ACCESS_NONE;
+        status.no_access = status.failed = true;
+        status.ready = false;
+        status.message.string_id = R_string_error_no_access;
+        check(shows(R_string_access_dialog_title), "asks for an access");
+        picture("access_dialog");
+        tap_text(R_string_tab_styles);
+        check(!shows(R_string_access_dialog_title) &&
+                      !shows(R_string_spec_title),
+              "a tap outside only closes the dialog");
+        status.no_access = false;
+        frame(NULL);
+        status.no_access = true;
+        tap_text(R_string_not_now);
+        check(!shows(R_string_access_dialog_title), "can be refused");
+        frame(NULL);
+        check(!shows(R_string_access_dialog_title), "and does not insist");
+
+        status.no_access = false; /* tries again */
+        frame(NULL);
+        status.no_access = true;
+        tap_text(R_string_access_shizuku);
+        picture("access_dialog_shizuku");
+        tap_text(R_string_activate);
+        check(settings_access_mode() == ACCESS_MODE_SHIZUKU &&
+                      saved(dir, "access=shizuku\n"),
+              "chooses Shizuku");
+        check(wait_task().no_access, "which is not there");
+        status.no_access = false;
+        frame(NULL);
+        status = wait_task();
+        check(status.message.string_id == R_string_error_shizuku_not_running &&
+                      shows(R_string_access_dialog_title),
+              "so it asks again");
+        picture("access_dialog_again");
+        check(ui_back() && !shows(R_string_access_dialog_title),
+              "back closes the dialog");
+        status = before;
+        frame(NULL);
+}
+
+static int no_shizuku(int *in, int *out)
+{
+        (void)in;
+        (void)out;
+        return R_string_error_shizuku_not_running;
+}
+
 static void test_many_themes(void)
 {
         while (editor_save(0, "Um nome de tema bem comprido, que não cabe"))
@@ -384,19 +428,19 @@ static void test_many_themes(void)
 int main(int argc, char **argv)
 {
         char dir[] = "/tmp/ui_test.XXXXXX";
-        FILE *f = argc > 3 ? fopen(argv[1], "rb") : NULL;
+        void *font = argc > 3 ? headless_read_file(argv[1], &config.font_size) :
+                                NULL;
         uint32_t seed;
 
-        if (!f || !mkdtemp(dir))
+        if (!font || !mkdtemp(dir))
                 return 2;
-        font = malloc(4 << 20);
-        if (fread(font, 1, 4 << 20, f) == 0)
-                return 2;
-        fclose(f);
+        config.font = font;
         out_dir = argv[3];
         check(test_strings_load(argv[2]) == R_string_count,
               "the translation is complete");
         theme_store_open(dir);
+        shell_set_shizuku(no_shizuku);
+        settings_open(dir);
 
         palette_default(status.original);
         status.access = ACCESS_ROOT;
@@ -406,14 +450,15 @@ int main(int argc, char **argv)
         test_editor();
         test_themes();
         test_styles();
-        renderer_request_resize();
+        test_settings(dir);
+        vkui_surface_changed(ui);
         picture("after_resize");
-        renderer_shutdown();
+        vkui_detach(ui);
 
         /* small screen, no root, long message */
         screen.dark = false;
-        screen.top = 48;
-        screen.bottom = 96;
+        screen.inset_top = 48;
+        screen.inset_bottom = 96;
         status.access = ACCESS_ROOT;
         status.ready = status.has_original = status.has_backup = false;
         status.failed = true;
@@ -428,15 +473,17 @@ int main(int argc, char **argv)
         check(editor_theme()->seed == seed,
               "scrolling does not change the color");
         picture("small_scrolled");
-        renderer_shutdown();
+        vkui_detach(ui);
 
         status.failed = false;
         status.busy = true;
         status.message.string_id = R_string_status_applying;
         open_screen(2560, 1600, 5);
-        renderer_shutdown();
+        vkui_detach(ui);
         open_screen(2560, 1600, 2);
         picture("tablet");
-        renderer_shutdown();
+        vkui_detach(ui);
+        vkui_destroy(ui);
+        free(font);
         return failures != 0;
 }

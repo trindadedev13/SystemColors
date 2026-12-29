@@ -1,5 +1,6 @@
 #include "root/access.h"
 
+#include <stdbool.h>
 #include <stdlib.h>
 
 #include "R.h"
@@ -17,28 +18,52 @@ static int shell_uid(int timeout_s)
                                                                      -1;
 }
 
-enum access access_open(progress_fn progress, struct message *m)
+static bool usable(int uid)
 {
-        int uid, error;
+        return uid == ROOT_UID || uid == SHELL_UID;
+}
 
-        if (!shell_is_open()) {
+static int open_su(progress_fn progress)
+{
+        shell_use(SHELL_SU);
+        if (!shell_is_open())
                 progress(R_string_status_asking_root);
-                shell_use(SHELL_SU);
-        }
         /* long timeout: the user may have to answer the root manager */
-        uid = shell_uid(60);
-        if (uid != ROOT_UID && uid != SHELL_UID) {
+        return shell_uid(60);
+}
+
+static int open_shizuku(progress_fn progress)
+{
+        shell_use(SHELL_SHIZUKU);
+        if (!shell_is_open())
                 progress(R_string_status_asking_shizuku);
-                shell_use(SHELL_SHIZUKU);
-                uid = shell_uid(15);
+        return shell_uid(15);
+}
+
+enum access access_open(enum access_mode mode, progress_fn progress,
+                        struct message *m)
+{
+        int uid = -1, error = R_string_error_root_denied;
+
+        /* the one that worked before is still good */
+        if (mode == ACCESS_MODE_AUTO && shell_is_open())
+                uid = shell_uid(60);
+        if (!usable(uid) && mode != ACCESS_MODE_SHIZUKU)
+                uid = open_su(progress);
+        if (!usable(uid) && mode != ACCESS_MODE_ROOT) {
+                uid = open_shizuku(progress);
+                error = shell_shizuku_error();
+                if (error == -1)
+                        error = R_string_error_shizuku_failed;
+                if (mode == ACCESS_MODE_AUTO &&
+                    error == R_string_error_shizuku_not_running)
+                        error = R_string_error_no_access;
         }
         if (uid == ROOT_UID)
                 return ACCESS_ROOT;
         if (uid == SHELL_UID)
                 return ACCESS_SHELL;
-
-        error = shell_shizuku_error();
-        shell_use(SHELL_SU); /* where the next try begins */
-        message_fail(m, error == -1 ? R_string_error_no_root : error, NULL);
+        shell_use(SHELL_SU); /* closes what is not usable */
+        message_fail(m, error, NULL);
         return ACCESS_NONE;
 }

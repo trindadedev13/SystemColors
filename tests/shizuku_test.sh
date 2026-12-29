@@ -12,10 +12,17 @@ member() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get(
 theme=android.theme.customization
 original='{"_applied_timestamp":1,"'$theme'.system_palette":"000000","it'"'"'s":{"a":["}",2]},"'$theme'.color_both":"0"}'
 
-got=$(env -u FAKE_SHIZUKU "$tool" check); says error_no_root "no root and no Shizuku"
+got=$(env -u FAKE_SHIZUKU "$tool" check); says error_no_access "no root and no Shizuku"
 got=$(FAKE_SHIZUKU=denied "$tool" check); says error_shizuku_denied "denied"
 got=$("$tool" check); says status_ready_shizuku "allowed"
 got=$("$tool" restore); says error_no_backup "restore without backup"
+
+# choosing one of them
+got=$("$tool" use:root check); says error_root_denied "only root"
+got=$(env -u FAKE_SHIZUKU "$tool" use:shizuku check); says error_shizuku_not_running "only Shizuku"
+got=$("$tool" use:root check use:shizuku check | tail -1); says status_ready_shizuku "from root to Shizuku"
+got=$(env -u FAKE_NO_ROOT "$tool" use:shizuku check); says status_ready_shizuku "Shizuku even with root"
+got=$(env -u FAKE_NO_ROOT FAKE_SHIZUKU=denied "$tool" use:shizuku check); says error_shizuku_denied "no fallback to root"
 
 # another Android: no Samsung overlay
 printf '%s\n' "$original" > "$SETTING"

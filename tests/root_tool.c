@@ -1,6 +1,7 @@
 /* root_tool TASK...: runs tasks as the app does, in the same process, and
  * prints the message of each one. TASK: check, restore, apply:COLOR,
- * custom, gray:COLOR or style:STYLE:COLOR.
+ * custom, gray:COLOR or style:STYLE:COLOR. use:auto, use:root and use:shizuku
+ * choose the access of the next ones.
  * Without root it uses a fake Shizuku, if FAKE_SHIZUKU is set: "ok", "denied"
  * or "root". */
 #include <fcntl.h>
@@ -20,7 +21,7 @@ static int open_fake_shizuku(int *in, int *out)
         int a[2], b[2];
 
         if (!mode)
-                return R_string_error_no_root;
+                return R_string_error_shizuku_not_running;
         if (strcmp(mode, "denied") == 0)
                 return R_string_error_shizuku_denied;
         if (pipe2(a, O_CLOEXEC) != 0 || pipe2(b, O_CLOEXEC) != 0)
@@ -88,6 +89,15 @@ int main(int argc, char **argv)
         material_set_dir(getenv("DATA") ? getenv("DATA") : ".");
         shell_set_shizuku(open_fake_shizuku);
         for (i = 1; i < argc; ++i) {
+                if (strncmp(argv[i], "use:", 4) == 0) {
+                        task_set_access_mode(strcmp(argv[i], "use:root") == 0 ?
+                                                     ACCESS_MODE_ROOT :
+                                             strcmp(argv[i], "use:shizuku") ==
+                                                             0 ?
+                                                     ACCESS_MODE_SHIZUKU :
+                                                     ACCESS_MODE_AUTO);
+                        continue;
+                }
                 if (strcmp(argv[i], "check") == 0)
                         s = run(TASK_CHECK, NULL);
                 else if (strcmp(argv[i], "restore") == 0)

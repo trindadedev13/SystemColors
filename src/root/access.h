@@ -10,8 +10,15 @@ enum access {
         ACCESS_ROOT /* everything: overlay.h */
 };
 
-/* Opens the shell, if it is not open yet: first with su and then with Shizuku.
- * May ask the user for permission and wait for the answer. */
-enum access access_open(progress_fn, struct message *);
+/* Which ones to try. */
+enum access_mode {
+        ACCESS_MODE_AUTO, /* su and then Shizuku */
+        ACCESS_MODE_ROOT, /* only su */
+        ACCESS_MODE_SHIZUKU /* only Shizuku, which may be running as root */
+};
+
+/* Opens the shell, if the right one is not open yet. May ask the user for
+ * permission and wait for the answer. */
+enum access access_open(enum access_mode, progress_fn, struct message *);
 
 #endif

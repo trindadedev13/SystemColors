@@ -13,9 +13,11 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static struct task_status status;
 static void (*listener)(void *);
 static void *listener_arg;
+static enum access_mode access_mode;
 
 struct job {
         enum task task;
+        enum access_mode mode;
         struct palette_request request;
 };
 
@@ -24,6 +26,13 @@ void task_set_listener(void (*fn)(void *), void *arg)
         pthread_mutex_lock(&lock);
         listener = fn;
         listener_arg = arg;
+        pthread_mutex_unlock(&lock);
+}
+
+void task_set_access_mode(enum access_mode mode)
+{
+        pthread_mutex_lock(&lock);
+        access_mode = mode;
         pthread_mutex_unlock(&lock);
 }
 
@@ -101,7 +110,7 @@ static void *work(void *arg)
         int32_t original[PALETTE_SIZE];
         bool ok = false, has_backup = false, has_original = false, open;
         int sdk = 0;
-        enum access access = access_open(show_progress, &m);
+        enum access access = access_open(job->mode, show_progress, &m);
 
         if (access == ACCESS_ROOT)
                 ok = run_as_root(job, &m);
@@ -129,6 +138,7 @@ static void *work(void *arg)
                 if (has_original)
                         memcpy(status.original, original, sizeof original);
         }
+        status.no_access = access == ACCESS_NONE;
         status.busy = false;
         if (ok)
                 set_message(false,
@@ -152,6 +162,7 @@ bool task_start(enum task t, const struct palette_request *request)
                 if (!status.has_original)
                         palette_default(status.original);
                 job->task = t;
+                job->mode = access_mode;
                 if (request)
                         job->request = *request;
                 pthread_attr_init(&attr);
@@ -161,6 +172,7 @@ bool task_start(enum task t, const struct palette_request *request)
                 if (!started)
                         free(job);
                 status.busy = started;
+                status.no_access = false;
         }
         pthread_mutex_unlock(&lock);
         return started;

@@ -1,13 +1,10 @@
 /* Asks for a name and saves the palette as a theme. */
-#include <math.h>
 #include <string.h>
 
 #include "strings.h"
 #include "theme/editor.h"
 #include "theme/theme_store.h"
-#include "ui/keyboard.h"
 #include "ui/pages.h"
-#include "ui/widgets.h"
 
 #define FIELD_HEIGHT 52
 
@@ -28,10 +25,10 @@ void sheet_open_save(void)
         sheet_show(SHEET_SAVE);
 }
 
-float save_sheet_height(void)
+float save_sheet_height(struct vkui *ui)
 {
-        return dp(26 + FIELD_HEIGHT + 12) + keyboard_height() +
-               dp(12 + BUTTON_HEIGHT);
+        return vkui_dp(ui, 26 + FIELD_HEIGHT + 12) + vkui_keyboard_height(ui) +
+               vkui_dp(ui, 12 + VKUI_BUTTON_HEIGHT);
 }
 
 static void save(int id)
@@ -42,43 +39,41 @@ static void save(int id)
                 failed = true;
 }
 
-void save_sheet(struct rect r)
+void save_sheet(struct vkui *ui, struct vkui_rect r)
 {
-        struct rect field = { r.x, r.y + dp(26), r.w, dp(FIELD_HEIGHT) };
-        struct rect keys = { r.x, field.y + field.h + dp(12), r.w,
-                             keyboard_height() };
-        struct rect row = { r.x, keys.y + keys.h + dp(12), r.w,
-                            dp(BUTTON_HEIGHT) };
-        struct rect cursor = { 0, field.y + dp(14), dp(2), dp(24) };
+        struct vkui_rect field = { r.x, r.y + vkui_dp(ui, 26), r.w,
+                                   vkui_dp(ui, FIELD_HEIGHT) };
+        struct vkui_rect keys = { r.x, field.y + field.h + vkui_dp(ui, 12), r.w,
+                                  vkui_keyboard_height(ui) };
+        struct vkui_rect row = { r.x, keys.y + keys.h + vkui_dp(ui, 12), r.w,
+                                 vkui_dp(ui, VKUI_BUTTON_HEIGHT) };
         int id = editor_theme()->id, n = id ? 3 : 2;
-        float text_w = field.w - dp(34);
         bool valid;
 
-        text_draw(FONT_LABEL, r.x, r.y + dp(14),
-                  failed ? style.error : style.muted,
+        vkui_text(ui, VKUI_FONT_LABEL, r.x, r.y + vkui_dp(ui, 14),
+                  failed ? vkui_theme(ui)->error : vkui_theme(ui)->muted,
                   strings_get(failed ? R_string_themes_save_failed :
                                        R_string_theme_name),
                   false);
-        draw_rect(field, dp(16), style.key);
-        text_draw_fit(FONT_BUTTON, field.x + dp(16), field.y + dp(32), text_w,
-                      style.text, name, false);
-        cursor.x =
-                field.x + dp(17) + fminf(text_width(FONT_BUTTON, name), text_w);
-        draw_rect(cursor, dp(1), style.accent);
-
-        keyboard(keys, name, sizeof name);
+        vkui_text_field(ui, field, name);
+        vkui_keyboard(ui, ID_KEYBOARD, keys, name, sizeof name,
+                      strings_get(R_string_space), strings_get(R_string_erase));
 
         valid = name[strspn(name, " ")] != '\0';
-        if (button(ID_SHEET_CANCEL, column(row, 0, n, dp(8)),
-                   strings_get(R_string_cancel), BUTTON_NORMAL, true))
+        if (vkui_button(ui, ID_SHEET_CANCEL,
+                        vkui_split(row, 0, n, vkui_dp(ui, 8)),
+                        strings_get(R_string_cancel), VKUI_NORMAL, true))
                 sheet_back();
-        if (id && button(ID_SHEET_EXTRA, column(row, 1, n, dp(8)),
-                         strings_get(R_string_update), BUTTON_NORMAL, valid)) {
+        if (id &&
+            vkui_button(ui, ID_SHEET_EXTRA,
+                        vkui_split(row, 1, n, vkui_dp(ui, 8)),
+                        strings_get(R_string_update), VKUI_NORMAL, valid)) {
                 save(id);
                 return;
         }
-        if (button(ID_SHEET_OK, column(row, n - 1, n, dp(8)),
-                   strings_get(id ? R_string_save_new : R_string_save),
-                   BUTTON_PRIMARY, valid))
+        if (vkui_button(ui, ID_SHEET_OK,
+                        vkui_split(row, n - 1, n, vkui_dp(ui, 8)),
+                        strings_get(id ? R_string_save_new : R_string_save),
+                        VKUI_PRIMARY, valid))
                 save(0);
 }

@@ -1,7 +1,4 @@
-/* Reads res/values/strings.xml and the configuration. */
-#include <android/configuration.h>
-#include <android/log.h>
-
+/* Reads res/values/strings.xml. */
 #include "android/app.h"
 #include "strings.h"
 
@@ -72,19 +69,4 @@ void resources_load_strings(ANativeActivity *activity)
                 (*env)->PopLocalFrame(env, NULL);
         }
         (*env)->PopLocalFrame(env, NULL);
-}
-
-float resources_read_config(ANativeActivity *activity, bool *dark)
-{
-        AConfiguration *config = AConfiguration_new();
-        int32_t dpi;
-
-        AConfiguration_fromAssetManager(config, activity->assetManager);
-        dpi = AConfiguration_getDensity(config);
-        *dark = AConfiguration_getUiModeNight(config) ==
-                ACONFIGURATION_UI_MODE_NIGHT_YES;
-        AConfiguration_delete(config);
-        if (dpi <= 0 || dpi >= ACONFIGURATION_DENSITY_ANY)
-                dpi = 420;
-        return (float)dpi / 160;
 }

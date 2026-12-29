@@ -1,12 +1,11 @@
 /* Shows the current sheet over the page. The contents are in *_sheet.c. */
 #include "ui/pages.h"
-#include "ui/widgets.h"
 
 static enum sheet current;
 
 static const struct {
-        float (*height)(void);
-        void (*draw)(struct rect);
+        float (*height)(struct vkui *);
+        void (*draw)(struct vkui *, struct vkui_rect);
 } sheets[] = {
         [SHEET_HEX] = { hex_sheet_height, hex_sheet },
         [SHEET_COLOR] = { color_sheet_height, color_sheet },
@@ -31,29 +30,16 @@ bool sheet_back(void)
         return true;
 }
 
-void sheet_draw(float x, float w, const struct screen *screen)
+void sheet_draw(struct vkui *ui, float w)
 {
-        struct rect scrim = { -2, -2, screen->width + 4, screen->height + 4 };
-        struct rect panel, content;
-        float h = sheets[current].height();
+        const enum sheet sheet = current;
+        struct vkui_rect content;
 
-        /* the panel goes on behind the navigation bar */
-        content.x = x + dp(16);
-        content.w = w - dp(32);
-        content.y = screen->height - screen->bottom - h - dp(12);
-        content.h = h;
-        panel.x = x;
-        panel.w = w;
-        panel.y = content.y - dp(20);
-        panel.h = screen->height - panel.y + dp(30);
-
-        draw_rect(scrim, 0, 0x80000000);
-        draw_rect(panel, dp(28), style.card);
-        /* a tap outside closes it; the panel takes its own touches */
-        if (input_clicked(ID_SCRIM, scrim)) {
+        if (!vkui_modal_begin(ui, ID_MODAL, VKUI_SHEET, w,
+                              sheets[sheet].height(ui), &content)) {
                 sheet_back();
                 return;
         }
-        input_clicked(ID_NONE, panel);
-        sheets[current].draw(content);
+        sheets[sheet].draw(ui, content);
+        vkui_modal_end(ui);
 }
