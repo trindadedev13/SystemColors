@@ -117,8 +117,8 @@ create `res/values-xx/strings.xml`.
 `settings.c` keeps what was chosen in the settings.
 
 The buttons, text, Vulkan and `NativeActivity` parts are in a library of their own,
-[VkUi](vkui/README.md), in the `vkui` folder. It knows nothing about this app and can be
-used in others.
+[VulkUI](vendor/vulkui/README.md), in `vendor/vulkui`. It knows nothing about this app
+and can be used in others.
 
 Shizuku only talks to a `ContentProvider`, which can't be written in C. That is why
 there are two classes in `java/`, which ask for the permission and open a shell; the
@@ -135,5 +135,11 @@ cmake --build build && ctest --test-dir build --output-on-failure
 
 They compare the app with the original script (with fake `su` and `service`) and the
 styles with Google's code, simulate Shizuku, test the themes and use the interface with
-taps. The tests of VkUi run too. The interface test needs a Vulkan driver with `VK_EXT_headless_surface`, such as
+taps. The tests of VulkUI run too. The interface test needs a Vulkan driver with `VK_EXT_headless_surface`, such as
 lavapipe, and the validation layers.
+
+## License
+
+[GPLv3](LICENSE). The styles and versions in `src/material` are a port of Google's
+material-color-utilities, which is under the Apache License 2.0
+(`third_party/material-color-utilities/LICENSE`).

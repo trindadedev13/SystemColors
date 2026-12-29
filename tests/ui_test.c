@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* ui_test FONT.ttf strings.xml OUTPUT_DIR: uses the interface through touches
  * and saves pictures of it (PPM). */
 #include <stdio.h>
@@ -16,10 +17,10 @@
 #include "ui/pages.h"
 #include "ui/ui.h"
 
-static struct vkui *ui;
-static struct vkui_frame screen = { .inset_top = 90, .inset_bottom = 60 };
+static VulkUI *ui;
+static VulkUIFrame screen = { .inset_top = 90, .inset_bottom = 60 };
 static struct task_status status;
-static struct vkui_config config;
+static VulkUIConfig config;
 static const char *out_dir;
 static int failures;
 
@@ -35,22 +36,46 @@ static void open_screen(int width, int height, float density)
         screen.height = (float)height;
         if (!ui) {
                 config.density = density;
-                ui = vkui_create(&config);
+                ui = vulkui_create(&config);
         }
-        if (!ui || !vkui_set_density(ui, density) ||
+        if (!ui || !vulkui_set_density(ui, density) ||
             !headless_attach(ui, (uint32_t)width, (uint32_t)height)) {
-                printf("FAIL %s\n", ui ? vkui_error(ui) : "vkui_create");
+                printf("FAIL %s\n", ui ? vulkui_error(ui) : "vulkui_create");
                 exit(1);
         }
 }
 
-static void frame(const struct vkui_touch *touch)
+static void frame(const VulkUITouch *touch)
 {
         screen.time += 0.016;
         screen.touch = touch;
-        vkui_begin(ui, &screen);
+        vulkui_begin(ui, &screen);
         ui_frame(ui, &status);
-        vkui_end(ui);
+        vulkui_end(ui);
+}
+
+/* until the animations end */
+static void settle(void)
+{
+        int i;
+
+        frame(NULL);
+        for (i = 0; i < 300 && vulkui_is_animating(ui); ++i)
+                frame(NULL);
+}
+
+/* true if the app used it */
+static bool back(void)
+{
+        bool used;
+
+        settle();
+        screen.back = true;
+        frame(NULL);
+        screen.back = false;
+        used = !vulkui_back_is_unused(ui);
+        settle();
+        return used;
 }
 
 static void picture(const char *name)
@@ -58,11 +83,12 @@ static void picture(const char *name)
         char path[512];
         int i;
 
+        settle();
         /* several frames, to go through all the swapchain images */
         for (i = 0; i < 6; ++i) {
                 frame(NULL);
-                if (vkui_present(ui) == VKUI_FAILED) {
-                        printf("FAIL draw: %s\n", vkui_error(ui));
+                if (vulkui_present(ui) == VULKUI_FAILED) {
+                        printf("FAIL draw: %s\n", vulkui_error(ui));
                         exit(1);
                 }
         }
@@ -72,7 +98,7 @@ static void picture(const char *name)
 
 static void touch(float x, float y, bool pressed, bool released)
 {
-        struct vkui_touch t = { x, y, !released, pressed, released, false };
+        VulkUITouch t = { x, y, !released, pressed, released, false, 0 };
 
         frame(&t);
         if (released)
@@ -99,8 +125,8 @@ static void drag(float x, float y0, float y1)
 
 static bool find_text(int string_id, float *x, float *y)
 {
-        frame(NULL);
-        return vkui_find_text(ui, strings_get(string_id), x, y);
+        settle();
+        return vulkui_find_text(ui, strings_get(string_id), x, y);
 }
 
 static void tap_text(int string_id)
@@ -131,27 +157,32 @@ static void swatch_position(int index, float *x, float *y)
         static const int rows[] = { R_string_accent_1, R_string_accent_2,
                                     R_string_accent_3, R_string_neutral_1,
                                     R_string_neutral_2 };
-        float left = vkui_dp(ui, 12 + 16), width = screen.width - 2 * left;
+        float left = vulkui_dp(ui, 12 + 16), width = screen.width - 2 * left;
 
         check(find_text(rows[index / PALETTE_TONES], x, y), "row label");
         *x = left +
              width * ((float)(index % PALETTE_TONES) + 0.5f) / PALETTE_TONES;
-        *y += vkui_dp(ui, 26);
+        *y += vulkui_dp(ui, 26);
 }
 
-static void type_hex(const char *hex)
+static void type(const char *text)
 {
-        static const char keys[] = "1234567890ABCDEF";
-        float left = vkui_dp(ui, 12 + 16), width = screen.width - 2 * left;
-        float bottom = screen.height - screen.inset_bottom - vkui_dp(ui, 12);
+        VulkUIEditing e;
 
-        for (; *hex; ++hex) {
-                int i = (int)(strchr(keys, *hex) - keys);
+        check(vulkui_editing(ui, &e), "a field is being edited");
+        vulkui_edit_set(ui, text, strlen(text));
+        settle();
+}
 
-                tap(left + width * ((float)(i % 4) + 0.5f) / 4,
-                    bottom - vkui_dp(ui, 50 + 58 * (4 - (float)(i / 4))) +
-                            vkui_dp(ui, 25));
-        }
+static void tap_label(const char *label)
+{
+        float x, y;
+
+        settle();
+        if (vulkui_find_text(ui, label, &x, &y))
+                tap(x, y);
+        else
+                check(false, label);
 }
 
 static void test_editor(void)
@@ -166,17 +197,15 @@ static void test_editor(void)
         tap(540, 5);
         check(editor_theme()->seed == seed, "the status bar does nothing");
 
-        tap_text(R_string_type_hex);
-        check(sheet_current() == SHEET_HEX, "opens the hex keypad");
-        type_hex("12AB");
+        tap_label("#FF4081");
+        screen.inset_keyboard = 900;
+        type("12AB");
+        check(editor_theme()->seed == seed, "4 digits are not a color");
+        type("#12AB9F");
         picture("hex");
-        tap_text(R_string_use);
-        check(sheet_current() == SHEET_HEX && editor_theme()->seed == seed,
-              "4 digits are not a color");
-        type_hex("9F");
-        tap_text(R_string_use);
-        check(sheet_current() == SHEET_NONE && editor_theme()->seed == 0x12AB9F,
-              "types #12AB9F");
+        check(editor_theme()->seed == 0x12AB9F, "types #12AB9F");
+        vulkui_focus(ui, 0);
+        screen.inset_keyboard = 0;
 
         drag(540, 1400, 300);
         picture("palette");
@@ -184,10 +213,12 @@ static void test_editor(void)
         tap(x, y);
         check(sheet_current() == SHEET_COLOR, "opens a single color");
         picture("color");
-        tap_text(R_string_type_hex);
-        type_hex("FF8800");
-        tap_text(R_string_use);
-        check(sheet_current() == SHEET_COLOR, "returns to the color");
+        tap_label("#C6C6C6");
+        screen.inset_keyboard = 900;
+        type("FF8800");
+        picture("color_typing");
+        screen.inset_keyboard = 0;
+        check(sheet_current() == SHEET_COLOR, "still in the color");
         check(editor_edit_count() == 0, "nothing changes before Done");
         tap_text(R_string_done);
         check(color(3 * 13 + 4) == 0xFF8800 && editor_edit_count() == 1,
@@ -202,20 +233,12 @@ static void test_editor(void)
 
 static void test_themes(void)
 {
-        int i;
-
         tap_text(R_string_save_theme);
         check(sheet_current() == SHEET_SAVE, "opens the save sheet");
-        /* erases "Tema 1" and types another name */
-        for (i = 0; i < 10; ++i)
-                tap_text(R_string_erase);
-        for (i = 0; i < 4; ++i)
-                tap(vkui_dp(ui, 12 + 16) +
-                            (screen.width - 2 * vkui_dp(ui, 12 + 16)) *
-                                    ((float)i + 0.5f) / 10,
-                    screen.height - screen.inset_bottom -
-                            vkui_dp(ui, 12 + 52 + 12 + 3 * 49 + 22));
+        screen.inset_keyboard = 900;
+        type("Qwer");
         picture("save");
+        screen.inset_keyboard = 0;
         tap_text(R_string_save);
         check(sheet_current() == SHEET_NONE && theme_store_count() == 1,
               "saves the theme");
@@ -244,11 +267,11 @@ static void test_themes(void)
         tap_text(R_string_delete_confirm);
         check(theme_store_count() == 1, "deletes");
         tap_text(R_string_open);
-        check(shows(R_string_type_hex) &&
+        check(shows(R_string_palette_hint) &&
                       editor_theme()->id == theme_store_get(0)->id,
               "opens a theme in the editor");
         tap_text(R_string_tab_themes);
-        check(ui_back() && shows(R_string_type_hex) && !ui_back(),
+        check(back() && shows(R_string_palette_hint) && !back(),
               "back goes to the editor, then out");
 }
 
@@ -258,7 +281,7 @@ static float spec_y(void)
         float x, y;
 
         check(find_text(R_string_spec_title, &x, &y), "version title");
-        return y + vkui_dp(ui, 14 + 20);
+        return y + vulkui_dp(ui, 14 + 20);
 }
 
 static void test_styles(void)
@@ -336,10 +359,10 @@ static bool saved(const char *dir, const char *expected)
 static void test_settings(const char *dir)
 {
         const struct task_status before = status;
-        const float icon_x = screen.width - vkui_dp(ui, 12 + 20);
-        const float icon_y = screen.inset_top + vkui_dp(ui, 18 + 20);
+        const float icon_x = screen.width - vulkui_dp(ui, 12 + 20);
+        const float icon_y = screen.inset_top + vulkui_dp(ui, 18 + 20);
 
-        while (ui_back())
+        while (back())
                 ;
         tap(icon_x, icon_y);
         check(shows(R_string_access_title) && shows(R_string_access_now_root),
@@ -359,7 +382,7 @@ static void test_settings(const char *dir)
         check(settings_access_mode() == ACCESS_MODE_AUTO,
               "not while something is running");
         status.busy = false;
-        check(ui_back() && !shows(R_string_access_title), "back closes it");
+        check(back() && !shows(R_string_access_title), "back closes it");
 
         /* without access */
         status.access = ACCESS_NONE;
@@ -397,7 +420,7 @@ static void test_settings(const char *dir)
                       shows(R_string_access_dialog_title),
               "so it asks again");
         picture("access_dialog_again");
-        check(ui_back() && !shows(R_string_access_dialog_title),
+        check(back() && !shows(R_string_access_dialog_title),
               "back closes the dialog");
         status = before;
         frame(NULL);
@@ -422,7 +445,7 @@ static void test_many_themes(void)
                 theme_store_delete(theme_store_get(0)->id);
         frame(NULL);
         picture("themes_empty");
-        ui_back();
+        back();
 }
 
 int main(int argc, char **argv)
@@ -451,9 +474,9 @@ int main(int argc, char **argv)
         test_themes();
         test_styles();
         test_settings(dir);
-        vkui_surface_changed(ui);
+        vulkui_surface_changed(ui, 0, 0);
         picture("after_resize");
-        vkui_detach(ui);
+        vulkui_detach(ui);
 
         /* small screen, no root, long message */
         screen.dark = false;
@@ -473,17 +496,17 @@ int main(int argc, char **argv)
         check(editor_theme()->seed == seed,
               "scrolling does not change the color");
         picture("small_scrolled");
-        vkui_detach(ui);
+        vulkui_detach(ui);
 
         status.failed = false;
         status.busy = true;
         status.message.string_id = R_string_status_applying;
         open_screen(2560, 1600, 5);
-        vkui_detach(ui);
+        vulkui_detach(ui);
         open_screen(2560, 1600, 2);
         picture("tablet");
-        vkui_detach(ui);
-        vkui_destroy(ui);
+        vulkui_detach(ui);
+        vulkui_destroy(ui);
         free(font);
         return failures != 0;
 }

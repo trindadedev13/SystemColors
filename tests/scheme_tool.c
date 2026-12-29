@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* scheme_tool COLOR...: prints every Material You palette of each color as
  * "color spec dark style" and 65 colors, to compare with Google's Java code */
 #include <stdio.h>

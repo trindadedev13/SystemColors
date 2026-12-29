@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef THEME_STORE_H
 #define THEME_STORE_H
 

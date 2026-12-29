@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef MATERIAL_H
 #define MATERIAL_H
 

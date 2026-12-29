@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* root_tool TASK...: runs tasks as the app does, in the same process, and
  * prints the message of each one. TASK: check, restore, apply:COLOR,
  * custom, gray:COLOR or style:STYLE:COLOR. use:auto, use:root and use:shizuku

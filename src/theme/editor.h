@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef EDITOR_H
 #define EDITOR_H
 

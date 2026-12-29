@@ -1,7 +1,8 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef IDS_H
 #define IDS_H
 
-/* Widgets of the app, for VkUi. Lists add their index to a base value, so the
+/* Widgets of the app, for VulkUI. Lists add their index to a base value, so the
  * bases need room between them. */
 enum widget_id {
         ID_PAGE = 1, /* the scrolling, one for each enum page */
@@ -16,7 +17,7 @@ enum widget_id {
         ID_SHEET_CANCEL,
         ID_SHEET_OK,
         ID_SHEET_EXTRA,
-        ID_ERASE,
+        ID_THEME_NAME,
         /* bases */
         ID_TAB = 50,
         ID_SHOW = 60,
@@ -27,8 +28,6 @@ enum widget_id {
         ID_ACCESS = 120, /* settings */
         ID_ACCESS_DIALOG = 130,
         ID_PRESET = 300,
-        ID_KEY = 400, /* hex keypad */
-        ID_KEYBOARD = 430, /* takes VKUI_KEYBOARD_IDS */
         ID_SWATCH = 500,
         ID_THEME_OPEN = 1000,
         ID_THEME_DELETE = 2000

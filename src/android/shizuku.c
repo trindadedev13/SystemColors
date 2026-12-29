@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* Gets a shell from Shizuku through java/dev/oneui/cores/ShizukuProvider.java. */
 #include "android/app.h"
 

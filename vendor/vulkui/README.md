@@ -1,0 +1,240 @@
+# VulkUI
+
+A small immediate-mode UI library in C, drawn with Vulkan. The same program runs on
+Android, Linux, Windows and macOS.
+
+![The gallery example: buttons, options, a switch, a dialog, text fields and a color picker](docs/gallery.png)
+
+- Buttons, tabs, options, switches, sliders, text fields and a color picker.
+- Lists that scroll, cards that grow with what is in them, sheets and dialogs.
+- Animations with springs, using the values of Material 3 Expressive.
+- The keyboard of the system, with its accents, suggestions and corrections.
+- Text with any TrueType font, and shapes with smooth edges at any density.
+- No global variables, no Java, and it only draws when something changes.
+
+## A whole program
+
+```c
+#include <stdio.h>
+
+#include <vulkui/app.h>
+
+enum { ID_BUTTON = 1 };
+
+int vulkui_main(VulkUIApp *app)
+{
+        VulkUI *ui = vulkui_open(app, &(VulkUIAppConfig){ .title = "Counter" });
+        int clicks = 0;
+
+        while (vulkui_next_frame(app)) {
+                VulkUIColumn page = { 40, 200, 600, 20 };
+                char label[32];
+
+                snprintf(label, sizeof label, "Clicked %d times", clicks);
+                if (vulkui_button(ui, ID_BUTTON,
+                                  vulkui_next(&page, vulkui_dp(ui, 52)), label,
+                                  VULKUI_PRIMARY, true))
+                        ++clicks;
+        }
+        return 0;
+}
+```
+
+The program owns the loop, so what it has to remember can be in local variables.
+`vulkui_next_frame()` shows what was described and waits for something to happen: a
+touch, a key, an animation. Inside the loop, the whole interface is described again. A
+widget function draws the widget, looks at the touch and returns what happened.
+
+[`examples/gallery`](examples/gallery) uses everything.
+
+## Adding it to a project
+
+Copy the folder and, in CMake:
+
+```cmake
+add_subdirectory(vulkui)
+
+if(ANDROID)
+  add_library(my_app SHARED main.c)
+else()
+  add_executable(my_app WIN32 main.c)
+endif()
+target_link_libraries(my_app PRIVATE vulkui::app)
+```
+
+It needs CMake 3.22 and a C11 compiler. The headers also work in C++.
+
+| System | What it needs |
+| --- | --- |
+| Android 8 (API 26) or newer | the NDK and a `NativeActivity` in the manifest; see the example |
+| Linux, with X11 or Wayland | GLFW 3.3 |
+| Windows | GLFW 3.3 |
+| macOS | GLFW 3.3 and MoltenVK, from the Vulkan SDK or Homebrew |
+
+If CMake does not find GLFW or the Vulkan headers, it downloads them. `libvulkan` is
+loaded when the program runs.
+
+## The API
+
+The headers are the documentation:
+
+| Header | What it is for |
+| --- | --- |
+| [`vulkui/vulkui.h`](include/vulkui/vulkui.h) | everything that describes the interface |
+| [`vulkui/app.h`](include/vulkui/app.h) | the window and the loop, in every system |
+| [`vulkui/vulkan.h`](include/vulkui/vulkan.h) | for who already has a Vulkan surface and a loop; link only `vulkui::vulkui` |
+
+Types are called `VulkUISomething`, functions `vulkui_something()` and constants
+`VULKUI_SOMETHING`.
+
+### Ids
+
+Each widget that can be touched has a number, chosen by the program and different from
+the others on the screen. Some take more than one, which the header says. Lists add the
+index to a base:
+
+```c
+if (vulkui_button(ui, ID_DELETE + i, r, "Delete", VULKUI_DANGER, true))
+```
+
+### Layout
+
+Widgets take a rectangle in pixels. A `VulkUIColumn` hands them out from top to bottom,
+and `vulkui_split()` puts things side by side:
+
+```c
+VulkUIColumn list = vulkui_scroll_begin(ui, ID_LIST, area, vulkui_dp(ui, 12));
+VulkUIColumn card = vulkui_card_begin(ui, ID_CARD, &list, vulkui_dp(ui, 10));
+VulkUIRect row = vulkui_next(&card, vulkui_dp(ui, VULKUI_BUTTON_HEIGHT));
+
+vulkui_button(ui, ID_NO, vulkui_split(row, 0, 2, gap), "No", VULKUI_NORMAL, true);
+vulkui_button(ui, ID_YES, vulkui_split(row, 1, 2, gap), "Yes", VULKUI_PRIMARY, true);
+vulkui_card_end(ui, ID_CARD, &list, &card);
+vulkui_scroll_end(ui, ID_LIST, &list);
+```
+
+### Typing
+
+```c
+char name[64] = "";
+
+vulkui_text_field(ui, ID_NAME, r, name, sizeof name,
+                  &(VulkUITextField){ .label = "Name" });
+```
+
+A tap opens the keyboard of the system, and `vulkui_focus()` does it without a tap. On a
+phone the keyboard covers part of the window: end the page at
+`vulkui_current_frame(ui)->inset_keyboard` from the bottom, and lists scroll by
+themselves to show the field. Sheets and dialogs already move out of its way.
+
+### Dialogs
+
+Draw them last. What is behind stops reacting while they are there. They open and close
+with an animation, and the program only has to stop drawing them:
+
+```c
+if (asking) {
+        if (!vulkui_modal_begin(ui, ID_DIALOG, VULKUI_DIALOG, max_width, height, &r)) {
+                asking = false; /* a tap outside, or the back button */
+        } else {
+                ...
+                vulkui_modal_end(ui);
+        }
+}
+```
+
+To close something else with the back button, ask `vulkui_back_pressed(ui)`. If nobody
+does, the system takes care of it.
+
+### Theme
+
+`vulkui_default_theme(dark, accent)` makes one from a color. It is a plain struct: change
+what you want and call `vulkui_set_theme()`.
+
+### Animations
+
+`vulkui_spring()` gives a value that goes to its target by itself:
+
+```c
+float size = vulkui_spring(ui, ID_HEART, 0, liked ? 32 : 24, VULKUI_SPRING_FAST);
+```
+
+They are off if the user removed the animations in the settings of Android.
+
+### New widgets
+
+The ones in the library only use the shapes, the springs, `vulkui_clicked()`,
+`vulkui_dragged()` and `vulkui_is_held()`, which are all public:
+
+```c
+bool dot(VulkUI *ui, VulkUIID id, VulkUIRect r)
+{
+        float grow = vulkui_spring(ui, id, 0, vulkui_is_held(ui, id) ? 1.2f : 1,
+                                   VULKUI_SPRING_FAST);
+
+        vulkui_draw_circle(ui, r.x + r.w / 2, r.y + r.h / 2, r.h / 2 * grow,
+                           vulkui_theme(ui)->accent);
+        return vulkui_clicked(ui, id, r);
+}
+```
+
+## Limits
+
+- Only Latin-1 characters are drawn; the others become `?`. No right-to-left text.
+- One finger, and fields with a single line. No selection of text yet.
+- No screen reader support.
+- On computers the theme starts light: GLFW does not tell which one the system uses.
+- No iOS.
+- Version 0.2: the API may still change.
+
+## Building the example
+
+On a computer:
+
+```bash
+cmake -B build -DVULKUI_EXAMPLES=ON
+cmake --build build
+```
+
+For Android, with [vapk](https://github.com/trindadedev13/vapk) (`project.yml` says how to
+make a key):
+
+```bash
+cd examples/gallery
+export ANDROID_HOME=/path/to/sdk ANDROID_NDK_HOME=/path/to/ndk
+vapk run .
+```
+
+## Tests
+
+They do not need a screen, but they do need a Vulkan driver with
+`VK_EXT_headless_surface` (lavapipe), the validation layers and a font:
+
+```bash
+cmake -B build -DVULKUI_TESTS=ON -DVULKUI_TEST_FONT=/path/to/Roboto-Regular.ttf
+cmake --build build && ctest --test-dir build --output-on-failure
+```
+
+To test your own program in the same way, link `vulkui_headless` and look for what is on
+the screen with `vulkui_find_text()`.
+
+## Code
+
+| Where | What it has |
+| --- | --- |
+| `src/context.c` | life cycle, frames and theme |
+| `src/draw.c`, `text.c`, `color.c` | shapes, text and colors |
+| `src/input.c`, `layout.c`, `modal.c` | touch, scrolling, cards, sheets and dialogs |
+| `src/widgets.c`, `edit.c`, `color_picker.c` | widgets |
+| `src/spring.c` | animations |
+| `src/gpu_*.c` | the Vulkan renderer |
+| `src/app/app.c` | the loop, the same for all systems |
+| `src/app/android/`, `src/app/desktop/` | what is different in each one |
+| `shaders/` | run `build.sh` after changing one (uses `glslangValidator`) |
+
+To add a system, write the functions at the end of `src/app/app_internal.h`.
+
+## License
+
+[GPLv3](LICENSE): a program that uses VulkUI has to be under it too when it is
+distributed. `third_party/stb_truetype.h` is by Sean Barrett (public domain or MIT).

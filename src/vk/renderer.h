@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef RENDERER_H
 #define RENDERER_H
 

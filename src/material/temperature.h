@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef TEMPERATURE_H
 #define TEMPERATURE_H
 

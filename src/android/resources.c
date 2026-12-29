@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* Reads res/values/strings.xml. */
 #include "android/app.h"
 #include "strings.h"

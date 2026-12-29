@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* palette_tool COLOR... < last_palette.txt: prints the generated palettes */
 #include <stdio.h>
 #include <stdlib.h>

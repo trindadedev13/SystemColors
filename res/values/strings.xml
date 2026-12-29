@@ -6,7 +6,6 @@
     <string name="tab_themes">Themes</string>
 
     <!-- Editor -->
-    <string name="type_hex">Type</string>
     <string name="palette">Palette</string>
     <string name="palette_original">Original</string>
     <string name="palette_new">New</string>
@@ -76,9 +75,6 @@
     <string name="try_again">Try again</string>
     <string name="cancel">Cancel</string>
     <string name="done">Done</string>
-    <string name="use">Use</string>
-    <string name="erase">Erase</string>
-    <string name="space">Space</string>
 
     <!-- Saved themes -->
     <string name="theme_name">Theme name</string>

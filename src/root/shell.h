@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef ROOT_SHELL_H
 #define ROOT_SHELL_H
 

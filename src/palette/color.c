@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* The formulas and constants match the awk code in tests/oneui_cores.sh, so both
  * produce the same palette bit by bit. */
 #include "palette/color.h"

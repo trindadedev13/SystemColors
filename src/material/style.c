@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* Names and availability of the styles and versions. */
 #include <string.h>
 

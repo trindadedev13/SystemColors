@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 /* Appears when a check ends without access, to choose root or Shizuku. */
 #include <math.h>
 
@@ -12,13 +13,10 @@
 static bool open, answered;
 static bool shizuku; /* the selected option */
 
-bool access_dialog_back(void)
+static void close_dialog(void)
 {
-        bool was_open = open;
-
-        answered = answered || open;
+        answered = true;
         open = false;
-        return was_open;
 }
 
 /* once for each check that failed */
@@ -34,71 +32,74 @@ static void update(const struct task_status *status)
         }
 }
 
-static void contents(struct vkui *ui, struct vkui_rect r, const char *reason)
+static void contents(VulkUI *ui, VulkUIRect r, const char *reason)
 {
         const char *root_about = strings_get(R_string_access_root_about);
         const char *shizuku_about = strings_get(R_string_access_shizuku_about);
-        struct vkui_column c = { r.x, r.y, r.w, vkui_dp(ui, GAP) };
-        struct vkui_rect row;
+        VulkUIColumn c = { r.x, r.y, r.w, vulkui_dp(ui, GAP) };
+        VulkUIRect row;
 
-        vkui_text_fit(ui, VKUI_FONT_BUTTON, r.x, r.y + vkui_dp(ui, 17), r.w,
-                      vkui_theme(ui)->text,
-                      strings_get(R_string_access_dialog_title), true);
-        c.y += vkui_dp(ui, TITLE_HEIGHT);
-        row = vkui_next(&c, vkui_paragraph_height(ui, VKUI_FONT_LABEL, r.w,
-                                                  reason));
-        vkui_paragraph(ui, VKUI_FONT_LABEL, row.x, row.y, row.w,
-                       vkui_theme(ui)->muted, reason);
-        if (vkui_option(ui, ID_ACCESS_DIALOG,
-                        vkui_next(&c, vkui_option_height(ui, r.w, root_about)),
-                        strings_get(R_string_access_root), root_about, !shizuku,
-                        true))
+        vulkui_text_fit(ui, VULKUI_FONT_BUTTON, r.x, r.y + vulkui_dp(ui, 17),
+                        r.w, vulkui_theme(ui)->text,
+                        strings_get(R_string_access_dialog_title), true);
+        c.y += vulkui_dp(ui, TITLE_HEIGHT);
+        row = vulkui_next(&c, vulkui_paragraph_height(ui, VULKUI_FONT_LABEL,
+                                                      r.w, reason));
+        vulkui_paragraph(ui, VULKUI_FONT_LABEL, row.x, row.y, row.w,
+                         vulkui_theme(ui)->muted, reason);
+        if (vulkui_option(
+                    ui, ID_ACCESS_DIALOG,
+                    vulkui_next(&c, vulkui_option_height(ui, r.w, root_about)),
+                    strings_get(R_string_access_root), root_about, !shizuku,
+                    true))
                 shizuku = false;
-        if (vkui_option(ui, ID_ACCESS_DIALOG + 1,
-                        vkui_next(&c,
-                                  vkui_option_height(ui, r.w, shizuku_about)),
-                        strings_get(R_string_access_shizuku), shizuku_about,
-                        shizuku, true))
+        if (vulkui_option(ui, ID_ACCESS_DIALOG + 1,
+                          vulkui_next(&c, vulkui_option_height(ui, r.w,
+                                                               shizuku_about)),
+                          strings_get(R_string_access_shizuku), shizuku_about,
+                          shizuku, true))
                 shizuku = true;
 
-        row = vkui_next(&c, vkui_dp(ui, VKUI_BUTTON_HEIGHT));
-        if (vkui_button(ui, ID_SHEET_CANCEL,
-                        vkui_split(row, 0, 2, vkui_dp(ui, GAP)),
-                        strings_get(R_string_not_now), VKUI_NORMAL, true))
-                access_dialog_back();
-        if (vkui_button(ui, ID_SHEET_OK,
-                        vkui_split(row, 1, 2, vkui_dp(ui, GAP)),
-                        strings_get(R_string_activate), VKUI_PRIMARY, true)) {
-                access_dialog_back();
+        row = vulkui_next(&c, vulkui_dp(ui, VULKUI_BUTTON_HEIGHT));
+        if (vulkui_button(ui, ID_SHEET_CANCEL,
+                          vulkui_split(row, 0, 2, vulkui_dp(ui, GAP)),
+                          strings_get(R_string_not_now), VULKUI_NORMAL, true))
+                close_dialog();
+        if (vulkui_button(ui, ID_SHEET_OK,
+                          vulkui_split(row, 1, 2, vulkui_dp(ui, GAP)),
+                          strings_get(R_string_activate), VULKUI_PRIMARY,
+                          true)) {
+                close_dialog();
                 settings_choose_access(shizuku ? ACCESS_MODE_SHIZUKU :
                                                  ACCESS_MODE_ROOT);
         }
 }
 
-void access_dialog(struct vkui *ui, const struct task_status *status)
+void access_dialog(VulkUI *ui, const struct task_status *status)
 {
         const char *reason = strings_get(status->message.string_id);
-        struct vkui_rect r;
+        VulkUIRect r;
         float w, h;
 
         update(status);
         if (!open)
                 return;
 
-        /* the width of the contents: see VKUI_DIALOG */
-        w = fminf(vkui_current_frame(ui)->width - vkui_dp(ui, 48),
-                  vkui_dp(ui, WIDTH)) -
-            vkui_dp(ui, 48);
-        h = vkui_dp(ui, TITLE_HEIGHT + 3 * GAP + VKUI_BUTTON_HEIGHT) +
-            vkui_paragraph_height(ui, VKUI_FONT_LABEL, w, reason) +
-            vkui_option_height(ui, w, strings_get(R_string_access_root_about)) +
-            vkui_option_height(ui, w,
-                               strings_get(R_string_access_shizuku_about));
-        if (!vkui_modal_begin(ui, ID_MODAL, VKUI_DIALOG, vkui_dp(ui, WIDTH), h,
-                              &r)) {
-                access_dialog_back();
+        /* the width of the contents: see VULKUI_DIALOG */
+        w = fminf(vulkui_current_frame(ui)->width - vulkui_dp(ui, 48),
+                  vulkui_dp(ui, WIDTH)) -
+            vulkui_dp(ui, 48);
+        h = vulkui_dp(ui, TITLE_HEIGHT + 3 * GAP + VULKUI_BUTTON_HEIGHT) +
+            vulkui_paragraph_height(ui, VULKUI_FONT_LABEL, w, reason) +
+            vulkui_option_height(ui, w,
+                                 strings_get(R_string_access_root_about)) +
+            vulkui_option_height(ui, w,
+                                 strings_get(R_string_access_shizuku_about));
+        if (!vulkui_modal_begin(ui, ID_MODAL, VULKUI_DIALOG,
+                                vulkui_dp(ui, WIDTH), h, &r)) {
+                close_dialog();
                 return;
         }
         contents(ui, r, reason);
-        vkui_modal_end(ui);
+        vulkui_modal_end(ui);
 }

@@ -6,7 +6,6 @@
     <string name="tab_themes">Temas</string>
 
     <!-- Editor -->
-    <string name="type_hex">Digitar</string>
     <string name="palette">Paleta</string>
     <string name="palette_original">Original</string>
     <string name="palette_new">Nova</string>
@@ -76,9 +75,6 @@
     <string name="try_again">Tentar de novo</string>
     <string name="cancel">Cancelar</string>
     <string name="done">Pronto</string>
-    <string name="use">Usar</string>
-    <string name="erase">Apagar</string>
-    <string name="space">Espaço</string>
 
     <!-- Saved themes -->
     <string name="theme_name">Nome do tema</string>

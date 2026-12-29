@@ -32,7 +32,7 @@ add_test(NAME theme COMMAND theme_test)
 # VK_EXT_headless_surface (lavapipe), the validation layers and a .ttf:
 #   cmake -B build -DTEST_FONT=/path/Roboto-Regular.ttf
 add_executable(ui_test ui_test.c test_strings.c)
-target_link_libraries(ui_test PRIVATE core vkui_headless)
+target_link_libraries(ui_test PRIVATE core vulkui_headless)
 target_include_directories(ui_test PRIVATE .)
 if(TEST_FONT)
   add_test(NAME ui COMMAND ui_test ${TEST_FONT} ${PROJECT_SOURCE_DIR}/res/values-pt/strings.xml

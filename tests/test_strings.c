@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
 #include "test_strings.h"
 
 #include <stdio.h>
