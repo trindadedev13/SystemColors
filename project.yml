@@ -5,10 +5,8 @@ android:
   sdk-api-version: 34
   sdk-min-api-version: 31
 
-  # vapk only builds the C code. The two Java classes for Shizuku are already
-  # compiled, see classes-dex below; that is why its hasCode="false" warning can
-  # be ignored.
-  no-java: true
+  # only the two classes for Shizuku
+  java-path: java
 
   manifest-path: AndroidManifest.xml
   res-path: res
@@ -34,9 +32,6 @@ native:
     #   object-path: .build/armeabi-v7a/liboneui_colors.so
     #   target-path: lib/armeabi-v7a/liboneui_colors.so
 
-    # Not an ABI: just a way to have vapk copy a file into the APK. It is made
-    # from java/ by java/build.sh.
-    classes-dex:
-      build-command: test -f dex/classes.dex
-      object-path: dex/classes.dex
-      target-path: classes.dex
+bins:
+  # -parameters: without it, d8 crashes with the classes of newer JDKs
+  javac: javac -parameters

@@ -48,8 +48,8 @@ uninstalling. If Shizuku itself was started with root, everything works as with 
 
 ## Building
 
-With [vapk](https://github.com/trindadedev13/vapk), Ruby, CMake 3.22+ and `aapt2`,
-`zip`, `zipalign` and `apksigner` in the `PATH`:
+With [vapk](https://github.com/trindadedev13/vapk), Ruby, CMake 3.22+, a JDK and
+`aapt2`, `d8`, `zip`, `zipalign` and `apksigner` in the `PATH`:
 
 ```bash
 export ANDROID_HOME=/path/to/sdk        # with platforms/android-34/android.jar
@@ -57,8 +57,8 @@ export ANDROID_NDK_HOME=/path/to/ndk
 vapk run .
 ```
 
-The APK is `.build/signed.apk`. vapk calls `android.rb`, which calls CMake. The
-warning about `android:hasCode="false"` is expected (see `project.yml`).
+The APK is `.build/signed.apk`. vapk compiles the Java classes and calls
+`android.rb`, which calls CMake for the C code.
 
 ## Signing
 
@@ -114,8 +114,7 @@ create `res/values-xx/strings.xml`.
 
 Shizuku only talks to a `ContentProvider`, which can't be written in C. That is why
 there are two classes in `java/`, which ask for the permission and open a shell; the
-rest is C. They come compiled in `dex/classes.dex`. If you change the Java code, run
-`java/build.sh`.
+rest is C.
 
 A new `.c` file goes in the list in `CMakeLists.txt`. If you change a shader, run
 `shaders/build.sh` (it uses `glslangValidator`).
