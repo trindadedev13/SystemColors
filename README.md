@@ -142,8 +142,8 @@ Two things can't be done in C, and are in `java/`: Shizuku only talks to a
 `ContentProvider`, and only Java can give Android an overlay with many colors at once
 (`ColorOverlay`, which root starts with `app_process`). The rest is C.
 
-Up to version 2.4 the package was `dev.oneui.cores`. Android sees them as two different
-apps: restore the colors in the old one and uninstall it.
+The package was `dev.oneui.cores` up to version 2.4 and `mo.syscolors` in 2.5. Android
+sees them as different apps: restore the colors in the old one and uninstall it.
 
 A new `.c` file goes in the list in `CMakeLists.txt`.
 

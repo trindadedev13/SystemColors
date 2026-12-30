@@ -10,7 +10,7 @@
 #include "root/material.h"
 #include "root/shell.h"
 
-#define PACKAGE "mo.syscolors"
+#define PACKAGE "dev.trindade.syscolors"
 /* root may use the name of any package; Shizuku's shell is this one */
 #define OWNER "com.android.shell"
 #define NAME "SystemColors"

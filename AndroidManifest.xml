@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-        package="mo.syscolors"
-        android:versionCode="8"
-        android:versionName="2.5">
+        package="dev.trindade.syscolors"
+        android:versionCode="9"
+        android:versionName="2.6">
         <uses-feature
                 android:name="android.hardware.vulkan.version"
                 android:version="0x400003"
@@ -26,8 +26,8 @@
                         android:value="true" />
                 <!-- only the system and Shizuku have this permission -->
                 <provider
-                        android:name="mo.syscolors.ShizukuProvider"
-                        android:authorities="mo.syscolors.shizuku"
+                        android:name="dev.trindade.syscolors.ShizukuProvider"
+                        android:authorities="dev.trindade.syscolors.shizuku"
                         android:exported="true"
                         android:multiprocess="false"
                         android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
