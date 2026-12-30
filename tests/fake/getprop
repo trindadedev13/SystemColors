@@ -1,2 +1,6 @@
 #!/bin/sh
-echo "${FAKE_SDK:-34}"
+case $1 in
+ro.build.version.oneui) echo "$FAKE_ONE_UI" ;;
+sys.boot_completed) echo 1 ;;
+*) echo "${FAKE_SDK:-34}" ;;
+esac

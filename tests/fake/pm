@@ -1,0 +1,5 @@
+#!/bin/sh
+# FAKE_BUSY: a file; the first call fails and deletes it, as right after a start
+[ -e "$FAKE_BUSY" ] && { rm "$FAKE_BUSY"; exit 1; }
+[ "$2" = android ] && { echo package:/system/framework/framework-res.apk; exit; }
+[ -n "$FAKE_UNINSTALLED" ] || echo "package:/data/app/$2/base.apk"

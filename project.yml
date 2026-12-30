@@ -1,11 +1,11 @@
-name: oneui-colors
+name: SystemColors
 build-path: .build
 
 android:
   sdk-api-version: 34
   sdk-min-api-version: 31
 
-  # only the two classes for Shizuku
+  # for Shizuku, and to give the colors to Android with root
   java-path: java
 
   manifest-path: AndroidManifest.xml
@@ -23,14 +23,14 @@ native:
   abis:
     arm64-v8a:
       build-command: ARCH=arm64-v8a ruby android.rb
-      object-path: .build/arm64-v8a/liboneui_colors.so
-      target-path: lib/arm64-v8a/liboneui_colors.so
+      object-path: .build/arm64-v8a/libsystem_colors.so
+      target-path: lib/arm64-v8a/libsystem_colors.so
 
     # for phones with 32-bit Android:
     # armeabi-v7a:
     #   build-command: ARCH=armeabi-v7a ruby android.rb
-    #   object-path: .build/armeabi-v7a/liboneui_colors.so
-    #   target-path: lib/armeabi-v7a/liboneui_colors.so
+    #   object-path: .build/armeabi-v7a/libsystem_colors.so
+    #   target-path: lib/armeabi-v7a/libsystem_colors.so
 
 bins:
   # -parameters: without it, d8 crashes with the classes of newer JDKs

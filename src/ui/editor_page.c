@@ -139,9 +139,13 @@ static float palette_card(VulkUI *ui, float x, float y, float w,
         const char *options[] = { strings_get(R_string_palette_original),
                                   strings_get(R_string_palette_new) };
         const char *hint = strings_get(
-                status->access == ACCESS_SHELL ? R_string_palette_shizuku :
-                status->has_original           ? R_string_palette_hint :
-                                                 R_string_palette_approximate);
+                status->access == ACCESS_SHELL ?
+                        R_string_palette_shizuku :
+                        /* the new one goes out exactly as it is drawn */
+                        status->has_original ||
+                                (status->access == ACCESS_ROOT && showing) ?
+                        R_string_palette_hint :
+                        R_string_palette_approximate);
 
         x += pad;
         vulkui_draw_rect(ui, card, vulkui_dp(ui, CARD_RADIUS),

@@ -16,7 +16,7 @@ import android.util.Log;
 import moe.shizuku.api.BinderContainer;
 
 /**
- * The only Java in the app: Shizuku delivers its binder by calling a
+ * The only Java in the app itself: Shizuku delivers its binder by calling a
  * ContentProvider, and Android only creates those from Java classes. The C code
  * (src/android/shizuku.c) uses just openShell().
  *
@@ -27,7 +27,7 @@ public final class ShizukuProvider extends ContentProvider {
         /** results of openShell(), besides the two file descriptors */
         private static final int NOT_RUNNING = 0, DENIED = 1, FAILED = 2;
 
-        private static final String TAG = "oneui-colors";
+        private static final String TAG = "SystemColors";
         private static final String SERVICE = "moe.shizuku.server.IShizukuService";
         private static final String PROCESS = "moe.shizuku.server.IRemoteProcess";
 

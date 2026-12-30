@@ -12,6 +12,9 @@
  * backup of the original palette. Everything here blocks: call it from the
  * worker in root/task.c, with root (see access.h). */
 
+/* false in other Androids, which have android_palette.h */
+bool overlay_is_one_ui(void);
+
 bool overlay_check(struct message *);
 /* gray: tells One UI that the palette has no color */
 bool overlay_apply(const int32_t colors[PALETTE_SIZE], bool gray, progress_fn,

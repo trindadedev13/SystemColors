@@ -12,6 +12,7 @@
  * Android keeps the Material You color. Android then makes the palette by
  * itself, so there is only a seed color and a style. One UI's own apps have
  * another palette, which only the system can change (see overlay.h).
+ * With root, android_palette.h adds every single color.
  * Everything here blocks: call it from the worker in root/task.c. */
 
 /* where to keep the backup; call before the first task */

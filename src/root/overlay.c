@@ -45,6 +45,12 @@ static bool read_palette(const char *path, struct palette_file *p)
         return run(10, cmd) == 0 && palette_parse(p, output);
 }
 
+bool overlay_is_one_ui(void)
+{
+        return run(10, "[ -n \"$(getprop ro.build.version.oneui)\" ] || "
+                       "[ -s '" LAST_PALETTE_PATH "' ]") == 0;
+}
+
 bool overlay_check(struct message *m)
 {
         struct palette_file current;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(oneui_colors LANGUAGES C)
+project(system_colors LANGUAGES C)
 enable_testing()
 
 set(CMAKE_C_STANDARD 11)
@@ -32,6 +32,7 @@ add_library(core STATIC
   src/palette/color.c
   src/palette/palette.c
   src/root/access.c
+  src/root/android_palette.c
   src/root/json.c
   src/root/material.c
   src/root/message.c
@@ -58,15 +59,15 @@ set_target_properties(core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(core PUBLIC vulkui::vulkui m)
 
 if(ANDROID)
-  add_library(oneui_colors SHARED
+  add_library(system_colors SHARED
     src/android/app.c
     src/android/resources.c
     src/android/shizuku.c)
-  target_link_libraries(oneui_colors PRIVATE core vulkui::app)
+  target_link_libraries(system_colors PRIVATE core vulkui::app)
   # 16384: newer phones use 16 KB pages
-  target_link_options(oneui_colors PRIVATE
+  target_link_options(system_colors PRIVATE
     -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,--gc-sections -s)
-  set_target_properties(oneui_colors PROPERTIES
+  set_target_properties(system_colors PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 else()
   add_subdirectory(tests)

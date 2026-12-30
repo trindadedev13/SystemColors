@@ -1,0 +1,6 @@
+#!/bin/sh
+# fake ColorOverlay: keeps the colors in $SETTING.colors
+[ -n "$FAKE_NO_OVERLAY" ] && { echo "java.lang.SecurityException: no"; exit 1; }
+echo "uid=$FAKE_UID $CLASSPATH $1 $2 $3 $4" > "$SETTING.overlay_call"
+shift 4
+printf '%s\n' "$@" > "$SETTING.colors"

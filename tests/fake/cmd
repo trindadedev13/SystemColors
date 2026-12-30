@@ -1,6 +1,11 @@
 #!/bin/sh
 # fake "cmd overlay" with One UI's palette overlay, if $SETTING.overlay exists
 file=$SETTING.overlay
+case "$2 $3" in # the overlay of android_palette.c
+"lookup android") sed -n 's/^system_accent1_500=/#/p' "$SETTING.colors"; exit ;;
+"disable com.android.shell:SystemColors") rm -f "$SETTING.colors"; exit ;;
+"set-priority "*) exit ;;
+esac
 [ -e "$file" ] || exit 0
 case $2 in
 list) echo "[$(cat "$file")] android:SemWT_G_MonetPalette"; echo "[ ] com.other" ;;

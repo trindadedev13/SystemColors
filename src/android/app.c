@@ -39,7 +39,7 @@ int vulkui_main(VulkUIApp *app)
         static bool loaded;
         ANativeActivity *activity = vulkui_native_handle(app);
         VulkUI *ui =
-                vulkui_open(app, &(VulkUIAppConfig){ .title = "oneui-colors" });
+                vulkui_open(app, &(VulkUIAppConfig){ .title = "SystemColors" });
         struct task_status status;
 
         if (!ui)

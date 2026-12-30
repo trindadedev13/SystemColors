@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cores da One UI</string>
+    <string name="app_name">SystemColors</string>
     <string name="tab_editor">Editor</string>
     <string name="tab_styles">Estilos</string>
     <string name="tab_themes">Temas</string>
@@ -62,9 +62,9 @@
     <string name="access_auto">Automático</string>
     <string name="access_auto_about">Root, se tiver; senão, Shizuku.</string>
     <string name="access_root">Root</string>
-    <string name="access_root_about">Muda toda a One UI, cor por cor. Precisa de Magisk, KernelSU ou APatch.</string>
+    <string name="access_root_about">Muda o sistema todo, cor por cor. Precisa de Magisk, KernelSU ou APatch.</string>
     <string name="access_shizuku">Shizuku</string>
-    <string name="access_shizuku_about">Sem root. Só muda apps do Google e outros com Material You, usando a cor principal e o estilo.</string>
+    <string name="access_shizuku_about">Sem root. Muda o que segue o Material You, usando a cor principal e o estilo. Na One UI, isso não inclui os apps da Samsung.</string>
     <string name="access_dialog_title">Escolha como mudar as cores</string>
     <string name="activate">Ativar</string>
     <string name="not_now">Agora não</string>
@@ -96,7 +96,7 @@
     <string name="status_applying">Aplicando a paleta...</string>
     <string name="status_restoring">Restaurando a paleta original...</string>
     <string name="status_ready">Tudo certo. Escolha uma cor e aplique.</string>
-    <string name="status_ready_shizuku">Usando o Shizuku: só muda apps do Google e outros com Material You. A One UI em si precisa de root.</string>
+    <string name="status_ready_shizuku">Usando o Shizuku: só valem a cor principal e o estilo. Na One UI, os apps da Samsung precisam de root.</string>
     <string name="status_ready_backup">Tudo certo. Há um backup da paleta original.</string>
     <string name="status_applied">Pronto! Paleta aplicada.</string>
     <string name="status_applied_shizuku">Pronto! Cor aplicada nos apps com Material You.</string>
@@ -110,6 +110,7 @@
     <string name="error_shizuku_failed">O Shizuku não conseguiu abrir um shell. Reinicie o Shizuku e tente de novo.</string>
     <string name="error_style_needs_root">Este estilo precisa de root. Escolha outro em Estilos.</string>
     <string name="error_setting">O Android não aceitou a cor: %1$s</string>
+    <string name="error_overlay">O Android não aceitou a paleta: %1$s</string>
     <string name="error_no_palette">Não achei %1$s. Aplique uma vez a Paleta de cores nas Configurações.</string>
     <string name="error_bad_palette">Formato inesperado em %1$s</string>
     <string name="error_no_system_uid">O su não conseguiu virar uid 1000.</string>

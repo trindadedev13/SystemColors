@@ -1,18 +1,15 @@
-# One UI Colors
+# SystemColors
 
-Changes the colors of One UI by calling Samsung's own function
-(`applyWallpaperColor`, in the `overlay` service), like `oneui_cores.sh` does.
-Written in C, with `NativeActivity` and a UI drawn entirely with Vulkan.
+Changes the colors of Android 12 and newer, One UI included. Written in C, with `NativeActivity` and a UI drawn entirely with Vulkan.
 
 - **Editor:** one color makes the whole palette.
 - **Styles:** 11 ways of making the palette from that color, in the 2021, 2025 and
-  2026 versions of Material You. Classic does the same math as the script.
+  2026 versions of Material You. Classic does the same math as `tests/oneui_cores.sh`,
+  the script where this app came from.
 - **Color by color:** tap any of the 65 colors of the palette to change only that
   one. It gets a dot and stays the same when you change the main color.
 - **Themes:** save the palette with a name to open, update or delete it later.
-- **Apply and Restore:** the backup of the original palette is in
-  `/data/adb/oneui_paleta_original.txt`, the same file the script uses.
-
+- **Apply and Restore:** the original colors are kept, to go back to them.
 - **Settings** (the icon at the top): choose between root and Shizuku, or let the app
   decide. If none is active, a dialog asks for one when the app opens.
 
@@ -34,20 +31,40 @@ They are Android's, from a C port of Google's
 In some 2025 and 2026 styles the palette depends on whether the device is in light
 or dark mode when you apply it. Themes saved before version 2.1 open as Classic.
 
-## Shizuku
+## What it changes
 
-One UI only takes a ready-made palette from root. Through Shizuku, the app writes the
-color and the style to Android's theme setting
+| | Root | Shizuku |
+| --- | --- | --- |
+| **One UI** | the whole system, color by color | what follows Material You, not Samsung's apps nor the quick settings |
+| **Other Androids** | the whole system, color by color | the whole system, from the main color and the style |
+
+The app finds out by itself which one it is in.
+
+**Root in One UI.** Calls Samsung's own function (`applyWallpaperColor`, in the
+`overlay` service). The backup is in `/data/adb/oneui_paleta_original.txt`, the same file
+the script uses.
+
+**Root in other Androids.** Does the same as Shizuku and then adds an overlay
+(`com.android.shell:SystemColors`) with each color of the palette. In Android 14 and
+newer it also has the colors for each use, such as `system_primary_light`, taken from the
+palette.
+
+Android forgets that overlay when it restarts, so the app leaves a script in
+`/data/adb/service.d/system_colors.sh`, which Magisk, KernelSU and APatch run at each
+start. Restore deletes it. It does nothing if something else changed the color, and
+deletes itself if the app was uninstalled.
+
+**Shizuku.** Writes the color and the style to Android's theme setting
 (`theme_customization_overlay_packages`), and Android makes the palette. So:
 
-- it changes Google apps and others with Material You, not Samsung's apps nor the
-  quick settings;
 - only the main color and the style count, not single colors nor the version;
 - Classic, Fidelity, Content and CMF need root. Neutral, Vibrant, Rainbow, Expressive
-  and Fruit Salad need Android 13, and Monochrome needs Android 14.
+  and Fruit Salad need Android 13, and Monochrome needs Android 14;
+- it depends on the device having Material You: some manufacturers left it out.
 
-The backup of this mode is in the app's data, in `material_backup.txt`: restore before
-uninstalling. If Shizuku itself was started with root, everything works as with root.
+Except for root in One UI, the backup is in the app's data, in `material_backup.txt`:
+restore before uninstalling. If Shizuku itself was started with root, everything works as
+with root.
 
 ## Building
 
@@ -120,9 +137,12 @@ The buttons, text, Vulkan and `NativeActivity` parts are in a library of their o
 [VulkUI](libs/vulkui/README.md), in `libs/vulkui`. It knows nothing about this app
 and can be used in others.
 
-Shizuku only talks to a `ContentProvider`, which can't be written in C. That is why
-there are two classes in `java/`, which ask for the permission and open a shell; the
-rest is C.
+Two things can't be done in C, and are in `java/`: Shizuku only talks to a
+`ContentProvider`, and only Java can give Android an overlay with many colors at once
+(`ColorOverlay`, which root starts with `app_process`). The rest is C.
+
+The package is still `dev.oneui.cores`, from the old name of the app: with another one,
+Android would install a second app, without the saved themes.
 
 A new `.c` file goes in the list in `CMakeLists.txt`.
 
@@ -134,9 +154,9 @@ cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 They compare the app with the original script (with fake `su` and `service`) and the
-styles with Google's code, simulate Shizuku, test the themes and use the interface with
-taps. The tests of VulkUI run too. The interface test needs a Vulkan driver with `VK_EXT_headless_surface`, such as
-lavapipe, and the validation layers.
+styles with Google's code, simulate Shizuku and an Android that is not One UI, test the themes and use the interface with
+taps. The tests of VulkUI run too. The interface test needs a Vulkan driver with
+`VK_EXT_headless_surface`, such as lavapipe, and the validation layers.
 
 ## License
 

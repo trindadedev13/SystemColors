@@ -36,7 +36,7 @@ void material_set_dir(const char *data_dir)
 
 static int run(const char *cmd)
 {
-        return shell_run(15, output, sizeof output, cmd);
+        return shell_run(30, output, sizeof output, cmd);
 }
 
 int material_android_sdk(void)

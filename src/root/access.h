@@ -8,7 +8,7 @@
 enum access {
         ACCESS_NONE,
         ACCESS_SHELL, /* Shizuku started by adb: only Material You, material.h */
-        ACCESS_ROOT /* everything: overlay.h */
+        ACCESS_ROOT /* everything: overlay.h or android_palette.h */
 };
 
 /* Which ones to try. */

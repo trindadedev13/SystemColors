@@ -4,7 +4,7 @@
 palette_tool=$1 root_tool=$2 dir=$3
 here=$(cd "$(dirname "$0")" && pwd)
 rm -rf "$dir"; mkdir -p "$dir"; cd "$dir" || exit 1
-export LAST=$dir/last.txt BKP=$dir/backup.txt
+export FAKE_ONE_UI=60101 LAST=$dir/last.txt BKP=$dir/backup.txt
 failures=0
 check() { if [ "$1" = 0 ]; then echo "ok   $2"; else echo "FAIL $2"; failures=1; fi; }
 

@@ -4,20 +4,30 @@ target_link_libraries(palette_tool PRIVATE core)
 
 # The root code again, with files from a temporary folder instead of /data.
 set(ROOT_TEST_DIR ${CMAKE_CURRENT_BINARY_DIR}/root)
-add_executable(root_tool root_tool.c
-  ${PROJECT_SOURCE_DIR}/src/root/access.c
-  ${PROJECT_SOURCE_DIR}/src/root/material.c
-  ${PROJECT_SOURCE_DIR}/src/root/overlay.c
-  ${PROJECT_SOURCE_DIR}/src/root/shell.c
-  ${PROJECT_SOURCE_DIR}/src/root/task.c)
-target_compile_definitions(root_tool PRIVATE
-  LAST_PALETTE_PATH="${ROOT_TEST_DIR}/last.txt" BACKUP_PATH="${ROOT_TEST_DIR}/backup.txt")
-target_link_libraries(root_tool PRIVATE core)
+function(add_root_tool name dir)
+  add_executable(${name} root_tool.c
+    ${PROJECT_SOURCE_DIR}/src/root/access.c
+    ${PROJECT_SOURCE_DIR}/src/root/android_palette.c
+    ${PROJECT_SOURCE_DIR}/src/root/material.c
+    ${PROJECT_SOURCE_DIR}/src/root/overlay.c
+    ${PROJECT_SOURCE_DIR}/src/root/shell.c
+    ${PROJECT_SOURCE_DIR}/src/root/task.c)
+  target_compile_definitions(${name} PRIVATE
+    LAST_PALETTE_PATH="${dir}/last.txt" BACKUP_PATH="${dir}/backup.txt"
+    BOOT_DIR="${dir}/service.d")
+  target_link_libraries(${name} PRIVATE core)
+endfunction()
+add_root_tool(root_tool ${ROOT_TEST_DIR})
+add_root_tool(android_tool ${CMAKE_CURRENT_BINARY_DIR}/android) # without those files
+
 add_test(NAME root COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/root_test.sh
   $<TARGET_FILE:palette_tool> $<TARGET_FILE:root_tool> ${ROOT_TEST_DIR})
 
 add_test(NAME shizuku COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/shizuku_test.sh
   $<TARGET_FILE:root_tool> ${CMAKE_CURRENT_BINARY_DIR}/shizuku)
+
+add_test(NAME android COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/android_test.sh
+  $<TARGET_FILE:android_tool> ${CMAKE_CURRENT_BINARY_DIR}/android)
 
 # scheme_expected.txt was made by Google's Java code (material-color-utilities)
 add_executable(scheme_tool scheme_tool.c)

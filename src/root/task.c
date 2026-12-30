@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "R.h"
+#include "root/android_palette.h"
 #include "root/material.h"
 #include "root/overlay.h"
 #include "root/shell.h"
@@ -90,10 +91,27 @@ static bool run_as_root(const struct job *job, struct message *m)
         }
 }
 
+static bool run_as_root_elsewhere(const struct job *job, struct message *m)
+{
+        const struct palette_request *r = &job->request;
+
+        switch (job->task) {
+        case TASK_APPLY:
+                return android_palette_apply(r->colors, r->seed, r->style,
+                                             show_progress, m);
+        case TASK_RESTORE:
+                return android_palette_restore(show_progress, m);
+        default:
+                return true;
+        }
+}
+
 static bool run_as_shell(const struct job *job, struct message *m)
 {
         const struct palette_request *r = &job->request;
 
+        if (job->task != TASK_CHECK)
+                android_palette_hide(); /* one made with root */
         switch (job->task) {
         case TASK_APPLY:
                 return material_apply(r->seed, r->style, show_progress, m);
@@ -109,17 +127,21 @@ static void *work(void *arg)
         struct job *job = arg;
         struct message m = { 0 };
         int32_t original[PALETTE_SIZE];
-        bool ok = false, has_backup = false, has_original = false, open;
+        bool ok = false, has_backup = false, has_original = false, open,
+             one_ui = false;
         int sdk = 0;
         enum access access = access_open(job->mode, show_progress, &m);
 
         if (access == ACCESS_ROOT)
-                ok = run_as_root(job, &m);
+                one_ui = overlay_is_one_ui();
+        if (access == ACCESS_ROOT)
+                ok = one_ui ? run_as_root(job, &m) :
+                              run_as_root_elsewhere(job, &m);
         else if (access == ACCESS_SHELL)
                 ok = run_as_shell(job, &m);
 
         open = access != ACCESS_NONE && shell_is_open();
-        if (open && access == ACCESS_ROOT) {
+        if (open && one_ui) {
                 has_backup = overlay_has_backup();
                 has_original = overlay_read_original(original);
         } else if (open) {
