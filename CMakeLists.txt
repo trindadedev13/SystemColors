@@ -11,12 +11,14 @@ endif()
 include(cmake/GenerateR.cmake)
 generate_r(${PROJECT_SOURCE_DIR}/res/values/strings.xml ${CMAKE_BINARY_DIR}/generated)
 
-# The UI library, which knows nothing about this app.
+# The UI library, a git submodule.
+if(NOT EXISTS ${PROJECT_SOURCE_DIR}/libs/vulkui/CMakeLists.txt)
+  message(FATAL_ERROR "VulkUI is missing, run: git submodule update --init")
+endif()
 if(NOT ANDROID)
   set(TEST_FONT "" CACHE FILEPATH "Font for the UI tests, see tests/CMakeLists.txt")
-  set(VULKUI_TESTS ON)
+  set(VULKUI_TESTS ON) # for vulkui_headless, which ui_test uses
   set(VULKUI_APP OFF) # only Android has this app
-  set(VULKUI_TEST_FONT ${TEST_FONT})
 endif()
 add_subdirectory(libs/vulkui)
 

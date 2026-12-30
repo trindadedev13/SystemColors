@@ -1,0 +1,3 @@
+[submodule "libs/vulkui"]
+	path = libs/vulkui
+	url = https://github.com/trindadedev13/VulkUI
