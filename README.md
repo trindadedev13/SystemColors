@@ -4,7 +4,7 @@ Changes the colors of Android 12 and newer, One UI included. Written in C, with 
 
 - **Editor:** one color makes the whole palette.
 - **Styles:** 11 ways of making the palette from that color, in the 2021, 2025 and
-  2026 versions of Material You. Classic does the same math as `tests/oneui_cores.sh`,
+  2026 versions of Material You. Classic does the same math as `tests/oneui_colors.sh`,
   the script where this app came from.
 - **Color by color:** tap any of the 65 colors of the palette to change only that
   one. It gets a dot and stays the same when you change the main color.
@@ -84,12 +84,12 @@ The APK is `.build/signed.apk`. vapk compiles the Java classes and calls
 ## Signing
 
 The key is not in the repository. To build on your computer, put yours in the root of
-the project as `oneui-cores.keystore` (`.gitignore` already ignores it) and set the
+the project as `release.keystore` (`.gitignore` already ignores it) and set the
 password:
 
 ```bash
 export KEYSTORE_PASSWORD=...
-export KEYSTORE_ALIAS=...   # only if it is not oneui-cores
+export KEYSTORE_ALIAS=...   # only if it is not release
 export KEY_PASSWORD=...     # only if it differs from the password of the file
 ```
 
@@ -102,9 +102,9 @@ Actions):
 
 | Secret | Value |
 | --- | --- |
-| `KEYSTORE_BASE64` | the key as text: `base64 -w0 oneui-cores.keystore` |
+| `KEYSTORE_BASE64` | the key as text: `base64 -w0 release.keystore` |
 | `KEYSTORE_PASSWORD` | the password of the key |
-| `KEYSTORE_ALIAS` | optional, if it is not `oneui-cores` |
+| `KEYSTORE_ALIAS` | optional, if it is not `release` |
 | `KEY_PASSWORD` | optional, if it differs from the password of the file |
 
 ## Texts

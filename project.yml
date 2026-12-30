@@ -13,8 +13,8 @@ android:
 
   # The key is not in the repository. The passwords come from environment
   # variables: vapk hands these values to the shell, which replaces them.
-  keystore-path: oneui-cores.keystore
-  keystore-alias: '"${KEYSTORE_ALIAS:-oneui-cores}"'
+  keystore-path: release.keystore
+  keystore-alias: '"${KEYSTORE_ALIAS:-release}"'
   keystore-store-pass: '"$KEYSTORE_PASSWORD"'
   keystore-key-pass: '"${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"'
 

@@ -1,10 +1,10 @@
 #!/system/bin/sh
-# oneui_cores v2 - repinta a One UI chamando a funcao da propria Samsung
+# oneui_colors v2 - repinta a One UI chamando a funcao da propria Samsung
 # (applyWallpaperColor, no servico "overlay")
 # Uso (como root):
-#   sh oneui_cores.sh ver FF4081       mostra a paleta nova, sem alterar nada
-#   sh oneui_cores.sh aplicar FF4081   faz backup e aplica no sistema todo
-#   sh oneui_cores.sh restaurar        volta a paleta original
+#   sh oneui_colors.sh ver FF4081       mostra a paleta nova, sem alterar nada
+#   sh oneui_colors.sh aplicar FF4081   faz backup e aplica no sistema todo
+#   sh oneui_colors.sh restaurar        volta a paleta original
 LAST=${LAST:-/data/overlays/wallpapertheme/last_palette.txt}
 BKP=${BKP:-/data/adb/oneui_paleta_original.txt}
 

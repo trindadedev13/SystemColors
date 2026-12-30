@@ -12,7 +12,7 @@
 #ifndef LAST_PALETTE_PATH
 #define LAST_PALETTE_PATH "/data/overlays/wallpapertheme/last_palette.txt"
 #endif
-/* the same file as oneui_cores.sh: a backup made by one works in the other */
+/* the same file as oneui_colors.sh: a backup made by one works in the other */
 #ifndef BACKUP_PATH
 #define BACKUP_PATH "/data/adb/oneui_paleta_original.txt"
 #endif

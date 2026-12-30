@@ -54,8 +54,8 @@ jobs:
             echo "::error::Set the secrets KEYSTORE_BASE64 and KEYSTORE_PASSWORD (see README.md)"
             exit 1
           fi
-          trap 'rm -f oneui-cores.keystore' EXIT
-          (umask 077; base64 -d <<< "$KEYSTORE_BASE64" > oneui-cores.keystore)
+          trap 'rm -f release.keystore' EXIT
+          (umask 077; base64 -d <<< "$KEYSTORE_BASE64" > release.keystore)
           vapk run .
           apksigner verify --print-certs .build/signed.apk
           mv .build/signed.apk SystemColors.apk

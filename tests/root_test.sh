@@ -1,6 +1,6 @@
 #!/bin/bash
 # root_test.sh PALETTE_TOOL ROOT_TOOL DIR
-# Compares the app with the original oneui_cores.sh. su, id and service are fake.
+# Compares the app with the original oneui_colors.sh. su, id and service are fake.
 palette_tool=$1 root_tool=$2 dir=$3
 here=$(cd "$(dirname "$0")" && pwd)
 rm -rf "$dir"; mkdir -p "$dir"; cd "$dir" || exit 1
@@ -17,7 +17,7 @@ awk 'BEGIN{srand(7); split("255 252 240 225 198 171 145 119 94 71 48 28 0",t," "
 reset() { cp original.txt "$LAST"; rm -f "$BKP" "$LAST.calls"; }
 
 # 1. same palette as the script, for many seeds
-sed -n '/^gerar() {/,/^}/p' "$here/oneui_cores.sh" > gerar.sh; . ./gerar.sh
+sed -n '/^gerar() {/,/^}/p' "$here/oneui_colors.sh" > gerar.sh; . ./gerar.sh
 seeds="FF4081 000000 FFFFFF 808080 FF0000 00FF00 0000FF FFFF00 00FFFF FF00FF 010203 FEFEFE
   $(awk 'BEGIN{srand(3);for(i=0;i<200;i++)printf "%06X ",int(rand()*16777216)}')"
 for s in $seeds; do sed -n 1,65p original.txt | sed 's/$/,/' | gerar "$s" aplicar | grep -oE -- '-?[0-9]+'; done > script.palettes
@@ -31,7 +31,7 @@ run_all() { # script or app
   reset
   for a in "2196F3" "FF4081" ""; do
     if [ $1 = app ]; then "$root_tool" $([ -n "$a" ] && echo apply:$a || echo restore)
-    else sh "$here/oneui_cores.sh" ${a:+aplicar} ${a:-restaurar}; fi > out.txt || { cat out.txt; return 1; }
+    else sh "$here/oneui_colors.sh" ${a:+aplicar} ${a:-restaurar}; fi > out.txt || { cat out.txt; return 1; }
     { echo "== $a"; cat "$LAST"; echo "-- backup"; cat "$BKP" 2>/dev/null; } >> $1.files
   done
   mv "$LAST.calls" $1.calls
