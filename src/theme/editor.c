@@ -113,6 +113,12 @@ int editor_edit_count(void)
         return n;
 }
 
+bool editor_is_gray(void)
+{
+        return editor_theme()->style == STYLE_MONOCHROME &&
+               editor_edit_count() == 0;
+}
+
 bool editor_is_modified(void)
 {
         return modified;

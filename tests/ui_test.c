@@ -255,31 +255,38 @@ static uint32_t pixel(const char *picture_name, float x, float y)
         return w ? (uint32_t)(c[0] << 16 | c[1] << 8 | c[2]) : 0;
 }
 
-static void test_panel(void)
+/* the button of the Wi-Fi, between the icon and the edge */
+static uint32_t panel_button(const char *picture_name)
 {
         float x, y;
-        uint32_t seed = editor_theme()->seed;
 
-        check(!shows(R_string_panel_title), "no panel out of One UI");
-        status.one_ui = true;
-        editor_set_seed(0x2196F3);
-        editor_set_color(1, 0xFFAA33);
-        check(shows(R_string_panel_title), "One UI has the panel");
-        drag(540, 1400, 700);
-        picture("panel");
-        /* the edge of the circle of the Wi-Fi, left of its name */
+        picture(picture_name);
         check(find_text(R_string_panel_connected, &x, &y), "its Wi-Fi");
         x = screen.width / 2 - vulkui_dp(ui, 132) +
             vulkui_dp(ui, 264) * 85 / 923;
-        check(pixel("panel", x, y - vulkui_dp(ui, 8)) == 0xFFAA33,
-              "with the new color");
+        return pixel(picture_name, x, y - vulkui_dp(ui, 8));
+}
+
+/* the colors are the ones of pictures of a real panel */
+static void test_panel(void)
+{
+        const struct theme before = *editor_theme();
+
+        check(!shows(R_string_panel_title), "no panel out of One UI");
+        status.one_ui = true;
+        editor_set_seed(0xC10000);
+        editor_set_style(STYLE_VIBRANT);
+        check(shows(R_string_panel_title), "One UI has the panel");
+        drag(540, 1400, 700);
+        check(panel_button("panel") == 0xFF8A78, "red, as in One UI");
+        editor_set_style(STYLE_MONOCHROME);
+        check(panel_button("panel_gray") == 0xFBFAFF, "without color");
         status.access = ACCESS_SHELL;
         drag(540, 500, 2200);
         picture("panel_shizuku"); /* says that it needs root */
         status.access = ACCESS_ROOT;
-        editor_reset_all();
-        picture("panel_top");
-        editor_set_seed(seed);
+        editor_set_seed(before.seed);
+        editor_set_style(before.style);
         status.one_ui = false;
         settle();
 }

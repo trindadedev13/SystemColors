@@ -21,7 +21,7 @@ static void start_apply(void)
         struct palette_request r = { .seed = t->seed, .style = t->style };
 
         memcpy(r.colors, t->colors, sizeof r.colors);
-        r.gray = t->style == STYLE_MONOCHROME && editor_edit_count() == 0;
+        r.gray = editor_is_gray();
         task_start(TASK_APPLY, &r);
 }
 
