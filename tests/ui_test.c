@@ -290,6 +290,56 @@ static void test_themes(void)
               "back goes to the editor, then out");
 }
 
+static void swipe(float x, float y, float dx, int steps)
+{
+        int i;
+
+        touch(x, y, true, false);
+        for (i = 1; i <= steps; ++i)
+                touch(x + dx * (float)i / (float)steps, y, false, false);
+        touch(x + dx, y, false, true);
+        settle();
+}
+
+static void test_swipes(void)
+{
+        uint32_t seed = editor_theme()->seed;
+        float x, y;
+
+        check(shows(R_string_palette_hint), "starts in the editor");
+        swipe(900, 700, -600, 8);
+        check(shows(R_string_palette_hint) && editor_theme()->seed != seed,
+              "in the shades a finger only changes the color");
+        editor_set_seed(seed);
+        check(find_text(R_string_palette_hint, &x, &y), "the palette");
+        touch(900, y, true, false);
+        touch(840, y, false, false);
+        touch(500, y, false, false);
+        picture("swipe");
+        touch(500, y, false, true);
+        check(shows(R_string_palette_hint), "a short swipe comes back");
+        swipe(900, y, -500, 5);
+        check(!shows(R_string_palette_hint) && shows(R_string_spec_title),
+              "a swipe goes to the styles");
+        swipe(900, 1200, -500, 5);
+        check(!shows(R_string_spec_title), "and to the themes");
+        swipe(900, 1200, -500, 5);
+        check(!shows(R_string_spec_title), "which are the last");
+        swipe(200, 1200, 500, 5);
+        swipe(200, 1200, 500, 5);
+        check(shows(R_string_palette_hint), "and back to the editor");
+
+        /* the tabs stay when a page scrolls */
+        drag(540, 1500, 300);
+        tap_text(R_string_tab_styles);
+        picture("tabs_after_scroll");
+        check(shows(R_string_spec_title), "the tabs stay on the screen");
+        check(editor_theme()->seed == seed, "nothing behind them is touched");
+        tap_text(R_string_tab_editor);
+        settle();
+        drag(540, 900, 2300);
+}
+
 /* the buttons with the versions are below their title */
 static float spec_y(void)
 {
@@ -452,7 +502,7 @@ static void test_many_themes(void)
 {
         while (editor_save(0, "Um nome de tema bem comprido, que não cabe"))
                 ;
-        drag(360, 130, -1900);
+        drag(360, 170, -1900);
         tap_text(R_string_save_theme);
         screen.inset_keyboard = 560;
         picture("save_small");
@@ -495,6 +545,7 @@ int main(int argc, char **argv)
         status.ready = status.has_original = status.has_backup = true;
         status.message.string_id = R_string_status_ready_backup;
         open_screen(1080, 2340, 2.8125f);
+        test_swipes();
         test_editor();
         test_themes();
         test_styles();

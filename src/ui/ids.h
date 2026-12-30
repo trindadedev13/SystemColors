@@ -6,6 +6,7 @@
  * bases need room between them. */
 enum widget_id {
         ID_PAGE = 1, /* the scrolling, one for each enum page */
+        ID_PAGER = 9,
         ID_MODAL = 10,
         ID_SETTINGS,
         ID_ACCESS_CARD,
