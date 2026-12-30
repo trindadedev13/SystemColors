@@ -2,7 +2,7 @@
 /* Asks for a name and saves the palette as a theme. */
 #include <math.h>
 #include <string.h>
-#include <vulkui/material.h>
+#include <vulkui/md3.h>
 
 #include "strings.h"
 #include "theme/editor.h"
