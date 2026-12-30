@@ -72,6 +72,7 @@ With [vapk](https://github.com/trindadedev13/vapk), Ruby, CMake 3.22+, a JDK and
 `aapt2`, `d8`, `zip`, `zipalign` and `apksigner` in the `PATH`:
 
 ```bash
+git submodule update --init             # downloads VulkUI to libs/vulkui
 export ANDROID_HOME=/path/to/sdk        # with platforms/android-34/android.jar
 export ANDROID_NDK_HOME=/path/to/ndk
 vapk run .
@@ -133,9 +134,9 @@ create `res/values-xx/strings.xml`.
 
 `settings.c` keeps what was chosen in the settings.
 
-The buttons, text, Vulkan and `NativeActivity` parts are in a library of their own,
-[VulkUI](libs/vulkui/README.md), in `libs/vulkui`. It knows nothing about this app
-and can be used in others.
+The buttons, text, Vulkan and `NativeActivity` parts come from
+[VulkUI](https://github.com/trindadedev13/VulkUI), a separate project that is a git
+submodule in `libs/vulkui`.
 
 Two things can't be done in C, and are in `java/`: Shizuku only talks to a
 `ContentProvider`, and only Java can give Android an overlay with many colors at once
@@ -155,7 +156,7 @@ cmake --build build && ctest --test-dir build --output-on-failure
 
 They compare the app with the original script (with fake `su` and `service`) and the
 styles with Google's code, simulate Shizuku and an Android that is not One UI, test the themes and use the interface with
-taps. The tests of VulkUI run too. The interface test needs a Vulkan driver with
+taps. The interface test needs a Vulkan driver with
 `VK_EXT_headless_surface`, such as lavapipe, and the validation layers.
 
 ## License
