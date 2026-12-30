@@ -3,6 +3,7 @@
 #include "ui/ui.h"
 
 #include <math.h>
+#include <vulkui/material.h>
 
 #include "strings.h"
 #include "theme/editor.h"
@@ -102,14 +103,18 @@ static void settings_button(VulkUI *ui, VulkUIRect r)
 
 static void header(VulkUI *ui, VulkUIColumn *c)
 {
-        const char *labels[TAB_COUNT] = { strings_get(R_string_tab_editor),
-                                          strings_get(R_string_tab_styles),
-                                          strings_get(R_string_tab_themes) };
+        const M3Item items[TAB_COUNT] = {
+                { .label = strings_get(R_string_tab_editor) },
+                { .label = strings_get(R_string_tab_styles) },
+                { .label = strings_get(R_string_tab_themes) }
+        };
         VulkUIRect title = vulkui_next(c, vulkui_dp(ui, TITLE_HEIGHT));
-        VulkUIRect tabs = vulkui_next(c, vulkui_dp(ui, 40));
+        VulkUIRect tabs =
+                vulkui_next(c, m3_tabs_height(ui, items, TAB_COUNT, NULL));
         VulkUIRect icon = { title.x + title.w - vulkui_dp(ui, 40),
                             title.y + vulkui_dp(ui, 18), vulkui_dp(ui, 40),
                             vulkui_dp(ui, 40) };
+        int clicked;
 
         vulkui_text_fit(ui, VULKUI_FONT_TITLE, title.x + vulkui_dp(ui, 8),
                         title.y + vulkui_dp(ui, 48),
@@ -117,8 +122,10 @@ static void header(VulkUI *ui, VulkUIColumn *c)
                         vulkui_theme(ui)->on_surface,
                         strings_get(R_string_app_name), true);
         settings_button(ui, icon);
-        open_page((enum page)vulkui_segmented(ui, ID_TAB, tabs, labels,
-                                              TAB_COUNT, (int)current));
+        clicked =
+                m3_tabs(ui, ID_TAB, tabs, items, TAB_COUNT, (int)current, NULL);
+        if (clicked >= 0)
+                open_page((enum page)clicked);
         c->y += vulkui_dp(ui, 14);
 }
 
