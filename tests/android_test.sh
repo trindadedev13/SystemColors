@@ -16,7 +16,7 @@ got=$("$tool" check); says status_ready "ready"
 got=$("$tool" restore); says error_no_backup "restore without backup"
 
 got=$("$tool" custom); says status_applied "color by color"
-[ "$(cat "$SETTING.overlay_call")" = "uid=0 /data/app/dev.oneui.cores/base.apk /system/bin dev.oneui.cores.ColorOverlay com.android.shell SystemColors" ]
+[ "$(cat "$SETTING.overlay_call")" = "uid=0 /data/app/mo.syscolors/base.apk /system/bin mo.syscolors.ColorOverlay com.android.shell SystemColors" ]
 check $? "calls ColorOverlay as root"
 awk 'BEGIN{for(i=0;i<65;i++)printf "%08x\n",4278190080+i*239557}' | cmp - <(head -65 "$SETTING.colors" | sed 's/.*=//')
 check $? "the 65 colors go out exactly as chosen"

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Gets a shell from Shizuku through java/dev/oneui/cores/ShizukuProvider.java. */
+/* Gets a shell from Shizuku through java/mo/syscolors/ShizukuProvider.java. */
 #include "android/app.h"
 
 #include "R.h"
@@ -71,7 +71,7 @@ void shizuku_init(ANativeActivity *activity)
                 env, loader,
                 (*env)->GetMethodID(env, loader_class, "loadClass",
                                     "(Ljava/lang/String;)Ljava/lang/Class;"),
-                (*env)->NewStringUTF(env, "dev.oneui.cores.ShizukuProvider"));
+                (*env)->NewStringUTF(env, "mo.syscolors.ShizukuProvider"));
         if (found)
                 open_shell = (*env)->GetStaticMethodID(env, found, "openShell",
                                                        "()[I");

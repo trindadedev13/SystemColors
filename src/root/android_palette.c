@@ -10,7 +10,7 @@
 #include "root/material.h"
 #include "root/shell.h"
 
-#define PACKAGE "dev.oneui.cores"
+#define PACKAGE "mo.syscolors"
 /* root may use the name of any package; Shizuku's shell is this one */
 #define OWNER "com.android.shell"
 #define NAME "SystemColors"

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-        package="dev.oneui.cores"
-        android:versionCode="7"
-        android:versionName="2.4">
+        package="mo.syscolors"
+        android:versionCode="8"
+        android:versionName="2.5">
         <uses-feature
                 android:name="android.hardware.vulkan.version"
                 android:version="0x400003"
@@ -26,8 +26,8 @@
                         android:value="true" />
                 <!-- only the system and Shizuku have this permission -->
                 <provider
-                        android:name="dev.oneui.cores.ShizukuProvider"
-                        android:authorities="dev.oneui.cores.shizuku"
+                        android:name="mo.syscolors.ShizukuProvider"
+                        android:authorities="mo.syscolors.shizuku"
                         android:exported="true"
                         android:multiprocess="false"
                         android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />

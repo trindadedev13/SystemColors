@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-package dev.oneui.cores;
+package mo.syscolors;
 
 import android.content.res.Resources;
 import android.os.IBinder;
