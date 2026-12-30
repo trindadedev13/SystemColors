@@ -9,7 +9,8 @@ function(vulkui_find_vulkan_headers target)
   find_path(VULKUI_VULKAN_HEADERS vulkan/vulkan.h
     HINTS $ENV{VULKAN_SDK}/include $ENV{VULKAN_SDK}/Include)
   if(VULKUI_VULKAN_HEADERS)
-    target_include_directories(${target} SYSTEM PUBLIC ${VULKUI_VULKAN_HEADERS})
+    target_include_directories(${target} SYSTEM PUBLIC
+      $<BUILD_INTERFACE:${VULKUI_VULKAN_HEADERS}>)
     return()
   endif()
   FetchContent_Declare(VulkanHeaders
@@ -17,7 +18,8 @@ function(vulkui_find_vulkan_headers target)
     GIT_TAG v1.3.275
     GIT_SHALLOW TRUE)
   FetchContent_MakeAvailable(VulkanHeaders)
-  target_link_libraries(${target} PUBLIC Vulkan::Headers)
+  target_include_directories(${target} SYSTEM PUBLIC
+    $<BUILD_INTERFACE:${vulkanheaders_SOURCE_DIR}/include>)
 endfunction()
 
 macro(vulkui_find_glfw)
@@ -28,7 +30,7 @@ macro(vulkui_find_glfw)
     set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-    set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+    set(GLFW_INSTALL ${VULKUI_INSTALL} CACHE BOOL "" FORCE)
     FetchContent_Declare(glfw
       GIT_REPOSITORY https://github.com/glfw/glfw
       GIT_TAG 3.4

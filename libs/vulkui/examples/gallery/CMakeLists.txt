@@ -2,7 +2,10 @@
 cmake_minimum_required(VERSION 3.22)
 project(vulkui_gallery LANGUAGES C)
 
-if(NOT TARGET vulkui)
+option(GALLERY_FIND_VULKUI "Use a VulkUI package instead of the source" OFF)
+if(GALLERY_FIND_VULKUI)
+  find_package(vulkui REQUIRED)
+elseif(NOT TARGET vulkui)
   add_subdirectory(../.. vulkui)
 endif()
 

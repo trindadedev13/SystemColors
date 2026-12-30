@@ -64,6 +64,18 @@ target_link_libraries(my_app PRIVATE vulkui::app)
 
 It needs CMake 3.22 and a C11 compiler. The headers also work in C++.
 
+It can also be used already built. The VulkUI workflow on GitHub makes packages for
+Windows (x64, Visual Studio), Linux (x86-64) and Android (all four ABIs), and
+`cmake --install build --prefix DIR` makes one for your system. Then:
+
+```cmake
+find_package(vulkui REQUIRED) # with -DCMAKE_PREFIX_PATH=/path/to/package
+target_link_libraries(my_app PRIVATE vulkui::app)
+```
+
+For Android, use `-Dvulkui_DIR=/path/to/package/lib/${ANDROID_ABI}/cmake/vulkui`
+instead. The Windows package brings GLFW with it, and is a Release build.
+
 | System | What it needs |
 | --- | --- |
 | Android 8 (API 26) or newer | the NDK and a `NativeActivity` in the manifest; see the example |
