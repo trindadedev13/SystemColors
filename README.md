@@ -126,7 +126,7 @@ create `res/values-xx/strings.xml`.
 | Folder in `src` | What it has |
 | --- | --- |
 | `android/` | entry point, strings and Shizuku |
-| `ui/` | pages (`*_page.c`), sheets (`*_sheet.c`) and the access dialog |
+| `ui/` | pages (`*_page.c`), sheets (`*_sheet.c`) and dialogs (`*_dialog.c`) |
 | `theme/` | the palette being edited and the saved themes |
 | `palette/` | color math, the Classic style and reading the palette |
 | `material/` | Material You styles and versions |

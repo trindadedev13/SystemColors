@@ -177,7 +177,7 @@ static float palette_card(VulkUI *ui, float x, float y, float w,
                                   vulkui_split(row, 1, 2, vulkui_dp(ui, 10)),
                                   strings_get(R_string_save_theme),
                                   VULKUI_NORMAL, true))
-                        sheet_open_save();
+                        save_dialog_open();
                 y += row.h + pad;
         }
         height = y - top;

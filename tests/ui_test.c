@@ -238,13 +238,13 @@ static void test_editor(void)
 static void test_themes(void)
 {
         tap_text(R_string_save_theme);
-        check(sheet_current() == SHEET_SAVE, "opens the save sheet");
+        check(shows(R_string_theme_name), "opens the save dialog");
         screen.inset_keyboard = 900;
         type("Qwer");
         picture("save");
         screen.inset_keyboard = 0;
         tap_text(R_string_save);
-        check(sheet_current() == SHEET_NONE && theme_store_count() == 1,
+        check(!shows(R_string_theme_name) && theme_store_count() == 1,
               "saves the theme");
         printf("     name: %s\n", editor_theme()->name);
         check(strcmp(theme_store_get(0)->name, "Qwer") == 0,
@@ -257,6 +257,17 @@ static void test_themes(void)
         check(editor_edit_count() == 0, "undoes the edits");
         tap_text(R_string_save_theme);
         picture("save_existing");
+        type(" ");
+        tap_text(R_string_save_new);
+        check(theme_store_count() == 1, "a name is needed");
+        check(back() && !shows(R_string_theme_name), "back closes the dialog");
+        tap_text(R_string_save_theme);
+        type("Asdf");
+        tap_text(R_string_update);
+        check(theme_store_count() == 1 &&
+                      strcmp(theme_store_get(0)->name, "Asdf") == 0,
+              "updates the theme");
+        tap_text(R_string_save_theme);
         tap_text(R_string_save_new);
         check(theme_store_count() == 2, "saves a copy");
 
@@ -441,6 +452,16 @@ static void test_many_themes(void)
 {
         while (editor_save(0, "Um nome de tema bem comprido, que não cabe"))
                 ;
+        drag(360, 130, -1900);
+        tap_text(R_string_save_theme);
+        screen.inset_keyboard = 560;
+        picture("save_small");
+        tap_text(R_string_save_new);
+        picture("save_failed");
+        check(shows(R_string_themes_save_failed), "says that it is full");
+        screen.inset_keyboard = 0;
+        back();
+        drag(360, 100, 2500);
         tap_text(R_string_tab_themes);
         picture("themes_many");
         drag(360, 900, 200);

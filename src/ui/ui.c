@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Puts the pieces together: header, current page, action bar and sheet. */
+/* Puts the pieces together: header, current page, action bar, sheet and
+ * dialogs. */
 #include "ui/ui.h"
 
 #include <math.h>
@@ -178,9 +179,9 @@ void ui_frame(VulkUI *ui, const struct task_status *status)
 
         if (sheet_current() != SHEET_NONE)
                 sheet_draw(ui, w);
-        else
+        else if (!save_dialog(ui))
                 access_dialog(ui, status);
-        /* the sheet and the dialog go first */
+        /* the sheet and the dialogs go first */
         if (current != PAGE_EDITOR && vulkui_back_pressed(ui))
                 open_page(PAGE_EDITOR);
         if (status->busy)

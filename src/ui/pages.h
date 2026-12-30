@@ -29,9 +29,13 @@ int palette_tone_name(int tone);
  * whether to appear. */
 void access_dialog(VulkUI *, const struct task_status *);
 
+/* Asks for a name and saves the palette as a theme. False if it is not open. */
+bool save_dialog(VulkUI *);
+void save_dialog_open(void);
+
 /* ---- sheets: panels that open over the page, one at a time ---- */
 
-enum sheet { SHEET_NONE, SHEET_COLOR, SHEET_SAVE };
+enum sheet { SHEET_NONE, SHEET_COLOR };
 
 enum sheet sheet_current(void);
 void sheet_draw(VulkUI *, float w);
@@ -39,15 +43,12 @@ void sheet_draw(VulkUI *, float w);
 bool sheet_back(void);
 
 void sheet_open_color(int index); /* edit one palette color */
-void sheet_open_save(void);
 
 /* ---- used between the sheet files ---- */
 
 void sheet_show(enum sheet);
 
 float color_sheet_height(VulkUI *);
-float save_sheet_height(VulkUI *);
 void color_sheet(VulkUI *, VulkUIRect);
-void save_sheet(VulkUI *, VulkUIRect);
 
 #endif

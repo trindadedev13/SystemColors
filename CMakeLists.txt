@@ -48,7 +48,7 @@ add_library(core STATIC
   src/ui/action_bar.c
   src/ui/color_sheet.c
   src/ui/editor_page.c
-  src/ui/save_sheet.c
+  src/ui/save_dialog.c
   src/ui/settings_page.c
   src/ui/sheet.c
   src/ui/styles_page.c

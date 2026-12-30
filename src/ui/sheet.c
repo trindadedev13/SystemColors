@@ -9,7 +9,6 @@ static const struct {
         void (*draw)(VulkUI *, VulkUIRect);
 } sheets[] = {
         [SHEET_COLOR] = { color_sheet_height, color_sheet },
-        [SHEET_SAVE] = { save_sheet_height, save_sheet },
 };
 
 enum sheet sheet_current(void)
