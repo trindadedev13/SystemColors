@@ -8,32 +8,21 @@
 
 #define FONT_DIR "/system/fonts"
 
-static void *read_ttf(const char *name, size_t *size)
+static void *read_ttf(const char *name, size_t *size, char *path)
 {
-        char path[320];
-        void *data = NULL;
-        long n = 0;
-        FILE *f;
+        void *data;
 
-        snprintf(path, sizeof path, FONT_DIR "/%s", name);
-        f = fopen(path, "rb");
-        if (!f)
-                return NULL;
-        if (fseek(f, 0, SEEK_END) == 0 && (n = ftell(f)) > 1024 &&
-            fseek(f, 0, SEEK_SET) == 0 && (data = malloc((size_t)n)) != NULL) {
-                /* plain TrueType only: starts with 00 01 00 00 */
-                if (fread(data, 1, (size_t)n, f) != (size_t)n ||
-                    memcmp(data, "\0\1\0\0", 4) != 0) {
-                        free(data);
-                        data = NULL;
-                }
+        snprintf(path, MAX_PATH_SIZE, FONT_DIR "/%s", name);
+        data = vulkui_app_read(path, size);
+        /* plain TrueType only: starts with 00 01 00 00 */
+        if (data && (*size <= 1024 || memcmp(data, "\0\1\0\0", 4) != 0)) {
+                free(data);
+                data = NULL;
         }
-        fclose(f);
-        *size = data ? (size_t)n : 0;
         return data;
 }
 
-void *vulkui_os_font(size_t *size)
+void *vulkui_os_font(size_t *size, char path[MAX_PATH_SIZE])
 {
         static const char *const names[] = { "Roboto-Regular.ttf",
                                              "RobotoStatic-Regular.ttf",
@@ -44,12 +33,12 @@ void *vulkui_os_font(size_t *size)
         DIR *dir;
 
         for (i = 0; i < sizeof names / sizeof *names && !data; ++i)
-                data = read_ttf(names[i], size);
+                data = read_ttf(names[i], size, path);
         if (data || !(dir = opendir(FONT_DIR)))
                 return data;
         while (!data && (e = readdir(dir)) != NULL)
                 if (strstr(e->d_name, "-Regular.ttf"))
-                        data = read_ttf(e->d_name, size);
+                        data = read_ttf(e->d_name, size, path);
         closedir(dir);
         return data;
 }

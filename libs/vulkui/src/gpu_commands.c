@@ -74,7 +74,8 @@ void vulkui_gpu_image_barrier(VulkUIGPU *vk, VkCommandBuffer cmd, VkImage image,
                 .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
                 .image = image,
-                .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 }
+                .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0,
+                                      VK_REMAINING_MIP_LEVELS, 0, 1 }
         };
         vk->CmdPipelineBarrier(cmd, src_stage, dst_stage, 0, 0, NULL, 0, NULL,
                                1, &b);
@@ -88,7 +89,8 @@ VkImageView vulkui_gpu_create_view(VulkUIGPU *vk, VkImage image, VkFormat fmt)
                 .image = image,
                 .viewType = VK_IMAGE_VIEW_TYPE_2D,
                 .format = fmt,
-                .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 }
+                .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0,
+                                      VK_REMAINING_MIP_LEVELS, 0, 1 }
         };
         if (vk->CreateImageView(vk->dev, &info, NULL, &o) != VK_SUCCESS)
                 return VK_NULL_HANDLE;

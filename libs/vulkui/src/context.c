@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Life cycle, frames and theme. */
+/* Life cycle and frames. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,7 +14,9 @@ VulkUI *vulkui_create(const VulkUIConfig *config)
 
         if (!ui)
                 return NULL;
-        ui->theme = vulkui_default_theme(false, 0x2196F3);
+        ui->layer = -1;
+        ui->wait = -1;
+        ui->theme = vulkui_baseline_theme(false);
         if (vulkui_text_create(ui, config) &&
             vulkui_set_density(ui, config->density > 0 ? config->density : 1))
                 return ui;
@@ -28,11 +30,12 @@ void vulkui_destroy(VulkUI *ui)
                 return;
         vulkui_detach(ui);
         vulkui_text_destroy(ui);
-        free(ui->vertices);
-        free(ui->draws);
+        vulkui_shapes_free(ui);
+        vulkui_images_free(ui);
+        vulkui_layers_free(ui);
+        vulkui_list_free(&ui->screen);
         free(ui->memory);
         free(ui->motions);
-        free(ui->ghost.vertices);
         free(ui);
 }
 
@@ -42,8 +45,9 @@ bool vulkui_set_density(VulkUI *ui, float density)
                 strcpy(ui->error, "The density can only change while detached");
                 return false;
         }
-        if (!(density > 0) || !vulkui_text_pack(ui, density)) {
-                strcpy(ui->error, "The font does not fit in the atlas");
+        if (!(density > 0) || !vulkui_text_reset(ui)) {
+                strcpy(ui->error, density > 0 ? "Out of memory" :
+                                                "The density must be positive");
                 return false;
         }
         ui->density = density;
@@ -68,22 +72,27 @@ void vulkui_begin(VulkUI *ui, const VulkUIFrame *frame)
         if (!ui->animating) /* it was waiting, not moving */
                 ui->dt = fminf(ui->dt, 0.016f);
         ui->animating = false;
+        ui->wait = -1;
         ui->back = frame->back;
-        ui->list = 0;
-        ui->had_modal = ui->modal;
-        ui->modal = false;
+        ui->scrolling = 0;
+        ui->layer = -1;
+        vulkui_text_begin(ui);
         vulkui_draw_begin(ui);
         vulkui_input_begin(ui, frame->touch);
         vulkui_edit_begin(ui, moved);
-        vulkui_input_mute(ui, ui->had_modal);
+        vulkui_input_mute(ui, ui->blocked_level > LEVEL_SCREEN);
 }
 
 void vulkui_end(VulkUI *ui)
 {
-        vulkui_modal_ghost(ui);
+        while (ui->layer >= 0) /* someone forgot it */
+                vulkui_layer_end(ui);
+        ui->clip_count = 0;
+        vulkui_layers_compose(ui);
         vulkui_edit_end(ui);
         vulkui_spring_end(ui);
         vulkui_input_end(ui);
+        vulkui_state_end(ui);
 }
 
 bool vulkui_back_pressed(VulkUI *ui)
@@ -114,39 +123,16 @@ bool vulkui_is_animating(const VulkUI *ui)
         return ui->animating;
 }
 
-VulkUITheme vulkui_default_theme(bool dark, uint32_t accent)
+void vulkui_animate_after(VulkUI *ui, float seconds)
 {
-        VulkUITheme t = { .dark = dark };
-
-        if (dark) {
-                t.background = vulkui_rgb(0x000000);
-                t.surface = vulkui_rgb(0x17171A);
-                t.text = vulkui_rgb(0xF5F5F7);
-                t.muted = vulkui_rgb(0xA3A3AA);
-                t.control = vulkui_rgb(0x2A2A2F);
-                t.error = vulkui_rgb(0xFF8A80);
-        } else {
-                t.background = vulkui_rgb(0xF1F1F4);
-                t.surface = vulkui_rgb(0xFFFFFF);
-                t.text = vulkui_rgb(0x111114);
-                t.muted = vulkui_rgb(0x63636B);
-                t.control = vulkui_rgb(0xE9E9EE);
-                t.error = vulkui_rgb(0xC62828);
-        }
-        t.accent = vulkui_rgb(accent);
-        t.on_accent =
-                vulkui_rgb(vulkui_is_light(t.accent) ? 0x111114 : 0xFFFFFF);
-        return t;
+        seconds = fmaxf(seconds, 0);
+        if (ui->wait < 0 || seconds < ui->wait)
+                ui->wait = seconds;
 }
 
-void vulkui_set_theme(VulkUI *ui, const VulkUITheme *t)
+float vulkui_wait(const VulkUI *ui)
 {
-        ui->theme = *t;
-}
-
-const VulkUITheme *vulkui_theme(const VulkUI *ui)
-{
-        return &ui->theme;
+        return ui->animating ? 0 : ui->wait;
 }
 
 float vulkui_dp(const VulkUI *ui, float dp)
@@ -154,22 +140,47 @@ float vulkui_dp(const VulkUI *ui, float dp)
         return dp * ui->density;
 }
 
+VulkUIID vulkui_sub_id(VulkUIID id, uint32_t part)
+{
+        /* FNV-1a; far from the small numbers that programs use */
+        uint32_t h = 2166136261u, words[2], i, k;
+
+        words[0] = id;
+        words[1] = part;
+        for (i = 0; i < 2; ++i)
+                for (k = 0; k < 32; k += 8)
+                        h = (h ^ (words[i] >> k & 255)) * 16777619u;
+        return h | 0x80000000u;
+}
+
 float vulkui_clamp(float v, float min, float max)
 {
         return v < min ? min : v > max ? max : v;
 }
 
-bool vulkui_grow(void **items, size_t *cap, size_t count, size_t size)
+float vulkui_lerp(float a, float b, float t)
 {
-        size_t more = *cap ? *cap * 2 : 64;
+        return a + (b - a) * t;
+}
+
+bool vulkui_reserve(void **items, size_t *cap, size_t count, size_t size)
+{
+        size_t more = *cap ? *cap : 64;
         void *p;
 
-        if (count < *cap)
+        if (count <= *cap)
                 return true;
+        while (more < count)
+                more *= 2;
         p = realloc(*items, more * size);
         if (!p)
                 return false;
         *items = p;
         *cap = more;
         return true;
+}
+
+bool vulkui_grow(void **items, size_t *cap, size_t count, size_t size)
+{
+        return vulkui_reserve(items, cap, count + 1, size);
 }

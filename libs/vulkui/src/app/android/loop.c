@@ -236,15 +236,16 @@ static void read_typed(VulkUIAndroid *a)
                 vulkui_app_event(&a->app, EVENT_KEYBOARD_CLOSED);
 }
 
-void vulkui_os_poll(VulkUIApp *app, bool wait)
+void vulkui_os_poll(VulkUIApp *app, float wait)
 {
         VulkUIAndroid *a = (VulkUIAndroid *)app;
         bool config_changed, resized, stopped;
+        int ms = wait > 0 ? (int)(wait * 1000) + 1 : wait < 0 ? -1 : 0;
 
-        /* woken by a touch, the main thread or the program: in any case, the
-         * screen may have changed */
-        if (ALooper_pollOnce(wait ? -1 : 0, NULL, NULL, NULL) !=
-            ALOOPER_POLL_TIMEOUT)
+        /* woken by a touch, the main thread, the program or because it is time:
+         * in any case, the screen may have changed */
+        if (ALooper_pollOnce(ms, NULL, NULL, NULL) != ALOOPER_POLL_TIMEOUT ||
+            ms > 0)
                 app->dirty = true;
 
         pthread_mutex_lock(&a->lock);

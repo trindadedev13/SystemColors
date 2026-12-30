@@ -33,12 +33,12 @@ float settings_page(VulkUI *ui, float x, float y, float w,
         int i;
 
         vulkui_text(ui, VULKUI_FONT_BUTTON, r.x, r.y + vulkui_dp(ui, 15),
-                    vulkui_theme(ui)->text, strings_get(R_string_access_title),
-                    true);
+                    vulkui_theme(ui)->on_surface,
+                    strings_get(R_string_access_title), true);
         r = vulkui_next(&card, vulkui_paragraph_height(ui, VULKUI_FONT_LABEL,
                                                        r.w, now));
         vulkui_paragraph(ui, VULKUI_FONT_LABEL, r.x, r.y, r.w,
-                         vulkui_theme(ui)->muted, now);
+                         vulkui_theme(ui)->on_surface_variant, now);
         for (i = 0; i < (int)(sizeof options / sizeof *options); ++i) {
                 const char *about = strings_get(options[i].about);
 

@@ -36,7 +36,8 @@ typedef struct VulkUIAppConfig {
         /* contents of a .ttf file; NULL: a font of the system */
         const void *font;
         size_t font_size;
-        float text_sizes[VULKUI_FONT_COUNT]; /* see VulkUIConfig */
+        VulkUIFile medium, bold, icons; /* see VulkUIConfig */
+        float text_sizes[VULKUI_FONT_COUNT]; /* the same */
 } VulkUIAppConfig;
 
 /* Written by the program. In Android it runs in a thread of its own, attached to

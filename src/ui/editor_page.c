@@ -55,7 +55,7 @@ static void preset_row(VulkUI *ui, VulkUIRect r)
                 if (editor_theme()->seed == presets[i])
                         vulkui_draw_ring(ui, x, y, radius + vulkui_dp(ui, 4),
                                          vulkui_dp(ui, 2),
-                                         vulkui_theme(ui)->text);
+                                         vulkui_theme(ui)->on_surface);
         }
 }
 
@@ -71,7 +71,7 @@ static float seed_card(VulkUI *ui, float x, float y, float w)
                            w - 2 * pad, vulkui_dp(ui, 44) };
 
         vulkui_draw_rect(ui, card, vulkui_dp(ui, CARD_RADIUS),
-                         vulkui_theme(ui)->surface);
+                         vulkui_theme(ui)->surface_container);
         vulkui_color_picker_set(&seed_picker, editor_theme()->seed);
         if (vulkui_color_picker(ui, ID_SEED_PICKER, place, &seed_picker))
                 editor_set_seed(seed_picker.color);
@@ -92,7 +92,8 @@ static void swatch(VulkUI *ui, int index, VulkUIRect r, const struct theme *t,
         vulkui_draw_rect(ui, r, vulkui_dp(ui, 6), vulkui_rgb(color));
         /* white and black would vanish on the card */
         vulkui_draw_outline(ui, r, vulkui_dp(ui, 6), vulkui_dp(ui, 0.75f),
-                            vulkui_with_alpha(vulkui_theme(ui)->text, 0.14f));
+                            vulkui_with_alpha(vulkui_theme(ui)->on_surface,
+                                              0.14f));
         if (!show_original && t->edited[index]) {
                 vulkui_draw_circle(ui, r.x + r.w / 2, r.y + r.h / 2,
                                    vulkui_dp(ui, 5), vulkui_rgb(0xFFFFFF));
@@ -113,8 +114,8 @@ static float swatch_rows(VulkUI *ui, float x, float y, float w,
                                  vulkui_dp(ui, SWATCH_HEIGHT) };
 
                 vulkui_text(ui, VULKUI_FONT_LABEL, x, y + vulkui_dp(ui, 16),
-                            vulkui_theme(ui)->muted, palette_row_name(row),
-                            false);
+                            vulkui_theme(ui)->on_surface_variant,
+                            palette_row_name(row), false);
                 for (tone = 0; tone < PALETTE_TONES; ++tone)
                         swatch(ui, row * PALETTE_TONES + tone,
                                vulkui_split(r, tone, PALETTE_TONES,
@@ -149,18 +150,18 @@ static float palette_card(VulkUI *ui, float x, float y, float w,
 
         x += pad;
         vulkui_draw_rect(ui, card, vulkui_dp(ui, CARD_RADIUS),
-                         vulkui_theme(ui)->surface);
+                         vulkui_theme(ui)->surface_container);
         snprintf(title, sizeof title, "%s%s",
                  t->id ? t->name : strings_get(R_string_palette),
                  t->id && editor_is_modified() ? " *" : "");
         vulkui_text_fit(ui, VULKUI_FONT_BUTTON, x, y + vulkui_dp(ui, 37),
-                        iw - tabs.w - vulkui_dp(ui, 10), vulkui_theme(ui)->text,
-                        title, true);
+                        iw - tabs.w - vulkui_dp(ui, 10),
+                        vulkui_theme(ui)->on_surface, title, true);
         showing = vulkui_segmented(ui, ID_SHOW, tabs, options, 2, showing);
         y += vulkui_dp(ui, 56);
 
         y += vulkui_paragraph(ui, VULKUI_FONT_LABEL, x, y, iw,
-                              vulkui_theme(ui)->muted, hint) +
+                              vulkui_theme(ui)->on_surface_variant, hint) +
              vulkui_dp(ui, 4);
         y += swatch_rows(ui, x, y, iw, status->original) + vulkui_dp(ui, 16);
 

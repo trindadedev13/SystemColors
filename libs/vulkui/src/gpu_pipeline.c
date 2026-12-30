@@ -67,7 +67,7 @@ static bool create_pipeline(VulkUIGPU *vk)
                 .bindingCount = 1,
                 .pBindings = &bind
         };
-        VkPushConstantRange pc = { VK_SHADER_STAGE_VERTEX_BIT, 0, 8 };
+        VkPushConstantRange pc = { VULKUI_PUSH_STAGES, 0, sizeof(VulkUIPush) };
         VkPipelineLayoutCreateInfo pli = {
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
                 .setLayoutCount = 1,
@@ -89,18 +89,21 @@ static bool create_pipeline(VulkUIGPU *vk)
         VkVertexInputAttributeDescription attributes[] = {
                 { 0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(VulkUIVertex, x) },
                 { 1, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(VulkUIVertex, u) },
-                { 2, 0, VK_FORMAT_R32G32B32A32_SFLOAT,
-                  offsetof(VulkUIVertex, hw) },
-                { 3, 0, VK_FORMAT_R8G8B8A8_UNORM,
+                { 2, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(VulkUIVertex, hw) },
+                { 3, 0, VK_FORMAT_R32G32B32A32_SFLOAT,
+                  offsetof(VulkUIVertex, radii) },
+                { 4, 0, VK_FORMAT_R32G32B32A32_SFLOAT,
+                  offsetof(VulkUIVertex, params) },
+                { 5, 0, VK_FORMAT_R8G8B8A8_UNORM,
                   offsetof(VulkUIVertex, color) },
-                { 4, 0, VK_FORMAT_R32_UINT, offsetof(VulkUIVertex, mode) }
+                { 6, 0, VK_FORMAT_R32_UINT, offsetof(VulkUIVertex, mode) }
         };
         VkPipelineVertexInputStateCreateInfo vertex_input = {
                 .sType =
                         VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
                 .vertexBindingDescriptionCount = 1,
                 .pVertexBindingDescriptions = &binding,
-                .vertexAttributeDescriptionCount = 5,
+                .vertexAttributeDescriptionCount = 7,
                 .pVertexAttributeDescriptions = attributes
         };
         VkPipelineInputAssemblyStateCreateInfo assembly = {

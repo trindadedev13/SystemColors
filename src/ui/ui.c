@@ -26,13 +26,40 @@ enum page {
 
 static enum page current;
 
+/* The colors of the apps of One UI: cards over a black or gray background. */
+static VulkUITheme one_ui_theme(bool dark, uint32_t accent)
+{
+        VulkUITheme t = vulkui_default_theme(dark, accent);
+        VulkUIColor card = vulkui_rgb(dark ? 0x17171A : 0xFFFFFF);
+        VulkUIColor control = vulkui_rgb(dark ? 0x2A2A2F : 0xE9E9EE);
+        VulkUIColor text = vulkui_rgb(dark ? 0xF5F5F7 : 0x111114);
+
+        t.background = t.surface = vulkui_rgb(dark ? 0x000000 : 0xF1F1F4);
+        t.on_background = t.on_surface = text;
+        t.on_surface_variant = vulkui_rgb(dark ? 0xA3A3AA : 0x63636B);
+        t.surface_container_low = t.surface_container = card;
+        t.surface_container_high = card;
+        t.surface_container_highest = control;
+        t.error = vulkui_rgb(dark ? 0xFF8A80 : 0xC62828);
+        /* what is selected has the accent as it is, and the buttons that do
+         * not matter so much are gray */
+        t.primary = t.secondary = vulkui_rgb(accent);
+        t.on_primary =
+                vulkui_rgb(vulkui_is_light(t.primary) ? 0x111114 : 0xFFFFFF);
+        t.on_secondary = t.on_primary;
+        t.secondary_container = t.error_container = control;
+        t.on_secondary_container = text;
+        t.on_error_container = t.error;
+        return t;
+}
+
 /* The accent comes from the palette being edited, so the app itself is a
  * preview of it. */
 static void update_theme(VulkUI *ui, bool dark)
 {
         const int32_t *colors = editor_theme()->colors;
         uint32_t accent = (uint32_t)colors[dark ? ACCENT_DARK : ACCENT_LIGHT];
-        VulkUITheme theme = vulkui_default_theme(dark, accent & 0xffffff);
+        VulkUITheme theme = one_ui_theme(dark, accent & 0xffffff);
 
         vulkui_set_theme(ui, &theme);
 }
@@ -50,8 +77,8 @@ static void settings_button(VulkUI *ui, VulkUIRect r)
         static const float knobs[3] = { 0.7f, 0.3f, 0.6f };
         const VulkUITheme *t = vulkui_theme(ui);
         bool open = current == PAGE_SETTINGS;
-        uint32_t back = open ? t->accent : t->control;
-        uint32_t front = open ? t->on_accent : t->text;
+        uint32_t back = open ? t->primary : t->surface_container_highest;
+        uint32_t front = open ? t->on_primary : t->on_surface;
         VulkUIRect line = { r.x + vulkui_dp(ui, 11), 0, vulkui_dp(ui, 18),
                             vulkui_dp(ui, 2) };
         int i;
@@ -86,7 +113,8 @@ static void header(VulkUI *ui, VulkUIColumn *c)
 
         vulkui_text_fit(ui, VULKUI_FONT_TITLE, title.x + vulkui_dp(ui, 8),
                         title.y + vulkui_dp(ui, 48),
-                        title.w - vulkui_dp(ui, 60), vulkui_theme(ui)->text,
+                        title.w - vulkui_dp(ui, 60),
+                        vulkui_theme(ui)->on_surface,
                         strings_get(R_string_app_name), true);
         settings_button(ui, icon);
         open_page((enum page)vulkui_segmented(ui, ID_TAB, tabs, labels,

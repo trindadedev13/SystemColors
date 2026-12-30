@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(vulkui VERSION 0.2.0 LANGUAGES C)
+project(vulkui VERSION 0.3.0 LANGUAGES C)
 
 # With add_subdirectory(), link one of these:
 #   vulkui::app     the library, and what opens a window in each system
@@ -39,7 +39,7 @@ add_library(vulkui STATIC
   src/context.c
   src/draw.c
   src/edit.c
-  src/gpu_atlas.c
+  src/font.c
   src/gpu_capture.c
   src/gpu_commands.c
   src/gpu_device.c
@@ -47,11 +47,45 @@ add_library(vulkui STATIC
   src/gpu_memory.c
   src/gpu_pipeline.c
   src/gpu_swapchain.c
+  src/gpu_texture.c
+  src/hct.c
+  src/image.c
   src/input.c
+  src/layer.c
   src/layout.c
+  src/m3/app_bar.c
+  src/m3/button.c
+  src/m3/card.c
+  src/m3/carousel.c
+  src/m3/chip.c
+  src/m3/common.c
+  src/m3/date.c
+  src/m3/dialog.c
+  src/m3/drawer.c
+  src/m3/fab.c
+  src/m3/gestures.c
+  src/m3/icon_button.c
+  src/m3/list.c
+  src/m3/loading.c
+  src/m3/menu.c
+  src/m3/navigation.c
+  src/m3/progress.c
+  src/m3/search.c
+  src/m3/selection.c
+  src/m3/slider.c
+  src/m3/snackbar.c
+  src/m3/tabs.c
+  src/m3/text_field.c
+  src/m3/time.c
+  src/m3/toolbar.c
+  src/m3/tooltip.c
   src/modal.c
+  src/path.c
+  src/shapes.c
   src/spring.c
+  src/state.c
   src/text.c
+  src/theme.c
   src/widgets.c)
 add_library(vulkui::vulkui ALIAS vulkui)
 vulkui_library(vulkui)

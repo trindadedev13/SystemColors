@@ -48,6 +48,7 @@ static VulkUITouch pointer(GLFWwindow *w, double x, double y)
         glfwGetFramebufferSize(w, &fw, &fh);
         t.x = ww > 0 ? (float)(x * fw / ww) : 0;
         t.y = wh > 0 ? (float)(y * fh / wh) : 0;
+        t.hover = !desktop(w)->down;
         return t;
 }
 
@@ -55,10 +56,16 @@ static void on_move(GLFWwindow *w, double x, double y)
 {
         VulkUITouch t = pointer(w, x, y);
 
-        if (!desktop(w)->down)
-                return;
-        t.down = true;
+        t.down = desktop(w)->down;
         vulkui_app_touch(&desktop(w)->app, &t);
+}
+
+/* outside of the window it is over nothing */
+static void on_enter(GLFWwindow *w, int entered)
+{
+        if (!entered && !desktop(w)->down)
+                vulkui_app_touch(&desktop(w)->app,
+                                 &(VulkUITouch){ .x = -1, .y = -1 });
 }
 
 static void on_button(GLFWwindow *w, int button, int action, int mods)
@@ -71,8 +78,9 @@ static void on_button(GLFWwindow *w, int button, int action, int mods)
         if (button != GLFW_MOUSE_BUTTON_LEFT)
                 return;
         glfwGetCursorPos(w, &x, &y);
+        d->down = action == GLFW_PRESS;
         t = pointer(w, x, y);
-        d->down = t.down = t.pressed = action == GLFW_PRESS;
+        t.down = t.pressed = d->down;
         t.released = !t.pressed;
         vulkui_app_touch(&d->app, &t);
 }
@@ -83,12 +91,12 @@ static void on_wheel(GLFWwindow *w, double dx, double dy)
         VulkUITouch t;
         double x, y;
 
-        (void)dx;
         if (d->down)
                 return;
         glfwGetCursorPos(w, &x, &y);
         t = pointer(w, x, y);
         t.scroll = (float)-dy * WHEEL_STEP * d->density;
+        t.scroll_x = (float)-dx * WHEEL_STEP * d->density;
         vulkui_app_touch(&d->app, &t);
 }
 
@@ -136,6 +144,8 @@ static void on_key(GLFWwindow *w, int key, int scancode, int action, int mods)
                      { GLFW_KEY_DELETE, VULKUI_KEY_DELETE },
                      { GLFW_KEY_LEFT, VULKUI_KEY_LEFT },
                      { GLFW_KEY_RIGHT, VULKUI_KEY_RIGHT },
+                     { GLFW_KEY_UP, VULKUI_KEY_UP },
+                     { GLFW_KEY_DOWN, VULKUI_KEY_DOWN },
                      { GLFW_KEY_HOME, VULKUI_KEY_HOME },
                      { GLFW_KEY_END, VULKUI_KEY_END },
                      { GLFW_KEY_ENTER, VULKUI_KEY_ENTER },
@@ -215,6 +225,7 @@ bool vulkui_os_open(VulkUIApp *app, float *density, bool *still)
         }
         glfwSetWindowUserPointer(d->window, d);
         glfwSetCursorPosCallback(d->window, on_move);
+        glfwSetCursorEnterCallback(d->window, on_enter);
         glfwSetMouseButtonCallback(d->window, on_button);
         glfwSetScrollCallback(d->window, on_wheel);
         glfwSetCharCallback(d->window, on_char);
@@ -271,16 +282,19 @@ bool vulkui_os_is_visible(VulkUIApp *app)
                !glfwGetWindowAttrib(d->window, GLFW_ICONIFIED);
 }
 
-void vulkui_os_poll(VulkUIApp *app, bool wait)
+void vulkui_os_poll(VulkUIApp *app, float wait)
 {
         VulkUIDesktop *d = (VulkUIDesktop *)app;
 
         if (!vulkui_is_attached(app->ui) && !app->quit)
                 vulkui_app_attach(app);
-        if (wait && !app->dirty) {
-                glfwWaitEvents();
+        if (wait != 0 && !app->dirty) {
+                if (wait < 0)
+                        glfwWaitEvents();
+                else
+                        glfwWaitEventsTimeout(wait);
                 app->dirty = true; /* maybe it was vulkui_wake() */
-        } else if (wait && !vulkui_os_is_visible(app)) {
+        } else if (wait != 0 && !vulkui_os_is_visible(app)) {
                 glfwWaitEvents();
         } else {
                 glfwPollEvents();

@@ -16,6 +16,8 @@ static const char *const paths[] = {
 #else
         /* each distribution has its own place */
         "/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Regular.ttf",
+        "/usr/share/fonts/google-roboto/Roboto-Regular.ttf",
+        "/usr/share/fonts/TTF/Roboto-Regular.ttf",
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
         "/usr/share/fonts/noto/NotoSans-Regular.ttf",
         "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
@@ -28,61 +30,35 @@ static const char *const paths[] = {
 #endif
 };
 
-static void *read_file(FILE *f, size_t *size)
-{
-        void *data = NULL;
-        long n;
-
-        if (fseek(f, 0, SEEK_END) != 0 || (n = ftell(f)) <= 0 ||
-            fseek(f, 0, SEEK_SET) != 0)
-                return NULL;
-        *size = (size_t)n;
-        data = malloc(*size);
-        if (data && fread(data, 1, *size, f) != *size) {
-                free(data);
-                data = NULL;
-        }
-        return data;
-}
-
-static void *open_font(const char *path, size_t *size)
-{
-        FILE *f = fopen(path, "rb");
-        void *data = f ? read_file(f, size) : NULL;
-
-        if (f)
-                fclose(f);
-        return data;
-}
-
 #if !defined _WIN32 && !defined __APPLE__
 /* none of the known places: asks fontconfig, which almost every one has */
-static void *ask_fontconfig(size_t *size)
+static void *ask_fontconfig(size_t *size, char path[MAX_PATH_SIZE])
 {
         FILE *p = popen("fc-match -f '%{file}' 'sans:fontformat=TrueType' "
                         "2>/dev/null",
                         "r");
-        char path[1024] = "";
 
         if (!p)
                 return NULL;
-        if (!fgets(path, sizeof path, p))
+        if (!fgets(path, MAX_PATH_SIZE, p))
                 path[0] = '\0';
         pclose(p);
-        return path[0] ? open_font(path, size) : NULL;
+        return path[0] ? vulkui_app_read(path, size) : NULL;
 }
 #endif
 
-void *vulkui_os_font(size_t *size)
+void *vulkui_os_font(size_t *size, char path[MAX_PATH_SIZE])
 {
         void *data = NULL;
         size_t i;
 
-        for (i = 0; i < sizeof paths / sizeof *paths && !data; ++i)
-                data = open_font(paths[i], size);
+        for (i = 0; i < sizeof paths / sizeof *paths && !data; ++i) {
+                snprintf(path, MAX_PATH_SIZE, "%s", paths[i]);
+                data = vulkui_app_read(path, size);
+        }
 #if !defined _WIN32 && !defined __APPLE__
         if (!data)
-                data = ask_fontconfig(size);
+                data = ask_fontconfig(size, path);
 #endif
         return data;
 }

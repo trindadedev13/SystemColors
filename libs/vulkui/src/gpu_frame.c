@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A Vulkan 1.0 2D renderer: one pipeline, one texture (the glyph atlas) and one
- * list of triangles per frame. */
+/* A Vulkan 1.0 2D renderer: one pipeline and one list of triangles per frame,
+ * cut where the clip or the texture change. */
 #include "gpu.h"
 
 #include <math.h>
@@ -32,8 +32,7 @@ bool vulkui_attach(VulkUI *ui, const VulkUISurface *surface)
         vk->capture = surface->capture;
         if (vulkui_gpu_open_device(vk, surface) &&
             vulkui_gpu_create_pipeline(vk) && vulkui_gpu_create_commands(vk) &&
-            vulkui_gpu_create_atlas(vk, &ui->atlas) &&
-            vulkui_gpu_create_swapchain(vk))
+            vulkui_gpu_create_textures(vk) && vulkui_gpu_create_swapchain(vk))
                 return true;
         vulkui_detach(ui);
         return false;
@@ -47,21 +46,19 @@ void vulkui_detach(VulkUI *ui)
         if (!vk)
                 return;
         /* nothing was created on the device until every function is loaded */
-        if (vk->dev && vk->CmdDraw) {
+        if (vk->dev && vk->CmdDrawIndexed) {
                 vk->DeviceWaitIdle(vk->dev);
                 vulkui_gpu_destroy_images(vk);
                 vk->DestroySwapchainKHR(vk->dev, vk->swapchain, NULL);
                 for (i = 0; i < FRAMES_IN_FLIGHT; ++i) {
                         vulkui_gpu_destroy_buffer(vk, &vk->vertices[i]);
+                        vulkui_gpu_destroy_buffer(vk, &vk->indices[i]);
+                        vulkui_gpu_destroy_buffer(vk, &vk->glyphs[i]);
                         vk->DestroyFence(vk->dev, vk->fences[i], NULL);
                         vk->DestroySemaphore(vk->dev, vk->acquired[i], NULL);
                 }
                 vk->DestroyCommandPool(vk->dev, vk->cmd_pool, NULL);
-                vk->DestroyDescriptorPool(vk->dev, vk->dpool, NULL);
-                vk->DestroySampler(vk->dev, vk->sampler, NULL);
-                vk->DestroyImageView(vk->dev, vk->atlas_view, NULL);
-                vk->DestroyImage(vk->dev, vk->atlas, NULL);
-                vk->FreeMemory(vk->dev, vk->atlas_mem, NULL);
+                vulkui_gpu_destroy_textures(vk);
                 vk->DestroyPipeline(vk->dev, vk->pipeline, NULL);
                 vk->DestroyPipelineLayout(vk->dev, vk->layout, NULL);
                 vk->DestroyDescriptorSetLayout(vk->dev, vk->dsl, NULL);
@@ -99,19 +96,17 @@ void vulkui_surface_changed(VulkUI *ui, uint32_t width, uint32_t height)
         }
 }
 
-/* copies the vertices to a buffer that the GPU is not using */
-static bool upload(VulkUIGPU *vk, VulkUIBuffer *b, const VulkUI *ui)
+/* copies something to a buffer that the GPU is not using */
+static bool upload(VulkUIGPU *vk, VulkUIBuffer *b, const void *data,
+                   VkDeviceSize size, VkBufferUsageFlags usage)
 {
-        VkDeviceSize size = ui->vertex_count * sizeof *ui->vertices;
-
         if (size > b->size) {
                 vulkui_gpu_destroy_buffer(vk, b);
-                if (!vulkui_gpu_create_buffer(vk, b, size + size / 2,
-                                              VK_BUFFER_USAGE_VERTEX_BUFFER_BIT))
+                if (!vulkui_gpu_create_buffer(vk, b, size + size / 2, usage))
                         return false;
         }
         if (size > 0)
-                memcpy(b->ptr, ui->vertices, size);
+                memcpy(b->ptr, data, size);
         return true;
 }
 
@@ -128,34 +123,65 @@ static VkRect2D scissor(const VulkUIGPU *vk, VulkUIRect r)
         return o;
 }
 
+static void set_clip(VulkUIPush *p, const VulkUIClip *c)
+{
+        const VulkUIRect *r = &c->round;
+
+        p->clip_center[0] = r->x + r->w / 2;
+        p->clip_center[1] = r->y + r->h / 2;
+        p->clip_half[0] = r->w / 2;
+        p->clip_half[1] = r->h / 2;
+        memcpy(p->clip_radii, c->radii, sizeof p->clip_radii);
+}
+
+static VkDescriptorSet texture_of(const VulkUIGPU *vk, VulkUIImage image)
+{
+        const VulkUITexture *t = image ? &vk->pictures[image - 1] : &vk->atlas;
+
+        /* it may have been destroyed after being drawn */
+        return t->image ? t->ds : vk->atlas.ds;
+}
+
 static void record(VulkUIGPU *vk, VkCommandBuffer cmd, const VulkUI *ui)
 {
+        const VulkUIList *l = &ui->screen;
         VkViewport viewport = { .width = (float)vk->extent.width,
                                 .height = (float)vk->extent.height,
                                 .maxDepth = 1 };
-        float scale[2] = { 2.f / viewport.width, 2.f / viewport.height };
+        /* it goes back to 0 sometimes, not to lose precision */
+        VulkUIPush push = { .scale = { 2.f / viewport.width,
+                                       2.f / viewport.height },
+                            .time = (float)fmod(ui->frame.time, 1000) };
+        VkDescriptorSet bound = VK_NULL_HANDLE;
         VkDeviceSize zero = 0;
         size_t i;
 
-        if (ui->vertex_count == 0)
+        if (l->index_count == 0)
                 return;
         vk->CmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk->pipeline);
-        vk->CmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                  vk->layout, 0, 1, &vk->ds, 0, NULL);
         vk->CmdSetViewport(cmd, 0, 1, &viewport);
-        vk->CmdPushConstants(cmd, vk->layout, VK_SHADER_STAGE_VERTEX_BIT, 0,
-                             sizeof scale, scale);
         vk->CmdBindVertexBuffers(cmd, 0, 1, &vk->vertices[vk->frame].buf,
                                  &zero);
-        for (i = 0; i < ui->draw_count; ++i) {
-                const VulkUIDraw *d = &ui->draws[i];
-                VkRect2D area = scissor(vk, d->clip);
+        vk->CmdBindIndexBuffer(cmd, vk->indices[vk->frame].buf, 0,
+                               VK_INDEX_TYPE_UINT32);
+        for (i = 0; i < l->draw_count; ++i) {
+                const VulkUIDraw *d = &l->draws[i];
+                VkRect2D area = scissor(vk, d->clip.rect);
+                VkDescriptorSet set = texture_of(vk, d->image);
 
                 if (d->count == 0 || area.extent.width == 0 ||
                     area.extent.height == 0)
                         continue;
+                if (set != bound)
+                        vk->CmdBindDescriptorSets(
+                                cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                vk->layout, 0, 1, &set, 0, NULL);
+                bound = set;
+                set_clip(&push, &d->clip);
+                vk->CmdPushConstants(cmd, vk->layout, VULKUI_PUSH_STAGES, 0,
+                                     sizeof push, &push);
                 vk->CmdSetScissor(cmd, 0, 1, &area);
-                vk->CmdDraw(cmd, d->count, 1, d->first, 0);
+                vk->CmdDrawIndexed(cmd, d->count, 1, d->first, 0, 0);
         }
 }
 
@@ -170,8 +196,9 @@ static VulkUIResult fail(VulkUIGPU *vk, const char *what, VkResult r)
         return VULKUI_FAILED;
 }
 
-static bool submit(VulkUIGPU *vk, const VulkUI *ui, uint32_t image)
+static bool submit(VulkUIGPU *vk, VulkUI *ui, uint32_t image)
 {
+        const VulkUIList *l = &ui->screen;
         VkCommandBuffer cmd = vk->cmds[vk->frame];
         VkPipelineStageFlags wait_stage =
                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
@@ -198,8 +225,14 @@ static bool submit(VulkUIGPU *vk, const VulkUI *ui, uint32_t image)
                             .signalSemaphoreCount = 1,
                             .pSignalSemaphores = &vk->rendered[image] };
 
-        if (!upload(vk, &vk->vertices[vk->frame], ui) ||
-            !vulkui_gpu_begin(vk, cmd))
+        if (!upload(vk, &vk->vertices[vk->frame], l->vertices,
+                    l->vertex_count * sizeof *l->vertices,
+                    VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
+            !upload(vk, &vk->indices[vk->frame], l->indices,
+                    l->index_count * sizeof *l->indices,
+                    VK_BUFFER_USAGE_INDEX_BUFFER_BIT) ||
+            !vulkui_gpu_update_textures(vk, ui) || !vulkui_gpu_begin(vk, cmd) ||
+            !vulkui_gpu_update_atlas(vk, cmd, &ui->atlas))
                 return false;
         vk->CmdBeginRenderPass(cmd, &rp, VK_SUBPASS_CONTENTS_INLINE);
         record(vk, cmd, ui);

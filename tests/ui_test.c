@@ -98,7 +98,11 @@ static void picture(const char *name)
 
 static void touch(float x, float y, bool pressed, bool released)
 {
-        VulkUITouch t = { x, y, !released, pressed, released, false, 0 };
+        VulkUITouch t = { .x = x,
+                          .y = y,
+                          .down = !released,
+                          .pressed = pressed,
+                          .released = released };
 
         frame(&t);
         if (released)

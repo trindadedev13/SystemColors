@@ -9,14 +9,16 @@ elseif(NOT TARGET vulkui)
   add_subdirectory(../.. vulkui)
 endif()
 
+set(SOURCES actions.c basics.c content.c feedback.c gallery.c inputs.c main.c
+  modals.c)
 if(ANDROID)
-  add_library(gallery SHARED gallery.c main.c)
+  add_library(gallery SHARED ${SOURCES})
   target_link_options(gallery PRIVATE
     -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Wl,--gc-sections -s)
   set_target_properties(gallery PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 else()
-  add_executable(gallery WIN32 gallery.c main.c)
+  add_executable(gallery WIN32 ${SOURCES})
 endif()
 target_link_libraries(gallery PRIVATE vulkui::app)
 set_target_properties(gallery PROPERTIES C_STANDARD 11)

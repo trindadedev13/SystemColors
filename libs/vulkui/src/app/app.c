@@ -2,6 +2,7 @@
 /* The loop: turns what happens into frames, the same way in every system. */
 #include "app_internal.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -22,12 +23,20 @@ static bool is_move(const VulkUIEvent *e)
                !e->touch.pressed && !e->touch.cancelled;
 }
 
+/* of a mouse, without pressing */
+static bool is_hover(const VulkUIEvent *e)
+{
+        return e && e->kind == EVENT_TOUCH && e->touch.hover &&
+               !e->touch.released && e->touch.scroll == 0 &&
+               e->touch.scroll_x == 0;
+}
+
 void vulkui_app_push(VulkUIApp *app, const VulkUIEvent *e)
 {
         VulkUIEvent *last = last_event(app);
 
         /* of a drag, only where the finger is now matters */
-        if (is_move(last) && is_move(e)) {
+        if ((is_move(last) && is_move(e)) || (is_hover(last) && is_hover(e))) {
                 *last = *e;
                 return;
         }
@@ -60,12 +69,71 @@ void vulkui_app_touch(VulkUIApp *app, const VulkUITouch *touch)
                 vulkui_app_event(app, EVENT_NOTHING);
 }
 
+/* ---- fonts ---- */
+
+void *vulkui_app_read(const char *path, size_t *size)
+{
+        FILE *f = fopen(path, "rb");
+        void *data = NULL;
+        long n = 0;
+
+        if (!f)
+                return NULL;
+        if (fseek(f, 0, SEEK_END) == 0 && (n = ftell(f)) > 0 &&
+            fseek(f, 0, SEEK_SET) == 0 && (data = malloc((size_t)n)) != NULL &&
+            fread(data, 1, (size_t)n, f) != (size_t)n) {
+                free(data);
+                data = NULL;
+        }
+        fclose(f);
+        *size = data ? (size_t)n : 0;
+        return data;
+}
+
+/* Something-Medium.ttf, next to Something-Regular.ttf */
+static VulkUIFile read_weight(const char *regular, const char *weight)
+{
+        static const char suffix[] = "-Regular.ttf";
+        size_t n = strlen(regular), end = sizeof suffix - 1;
+        char path[MAX_PATH_SIZE + 16];
+        VulkUIFile f = { NULL, 0 };
+
+        if (n < end || strcmp(regular + n - end, suffix) != 0)
+                return f;
+        snprintf(path, sizeof path, "%.*s-%s.ttf", (int)(n - end), regular,
+                 weight);
+        f.data = vulkui_app_read(path, &f.size);
+        return f;
+}
+
+static VulkUI *create(VulkUIConfig *c)
+{
+        char path[MAX_PATH_SIZE] = "";
+        VulkUIFile medium = { NULL, 0 }, bold = { NULL, 0 };
+        void *font = NULL;
+        VulkUI *ui;
+
+        if (!c->font) {
+                c->font = font = vulkui_os_font(&c->font_size, path);
+                if (!c->font)
+                        return NULL;
+                if (!c->medium.data)
+                        c->medium = medium = read_weight(path, "Medium");
+                if (!c->bold.data)
+                        c->bold = bold = read_weight(path, "Bold");
+        }
+        ui = vulkui_create(c); /* copies them */
+        free(font);
+        free((void *)medium.data);
+        free((void *)bold.data);
+        return ui;
+}
+
 /* ---- life cycle ---- */
 
 VulkUI *vulkui_open(VulkUIApp *app, const VulkUIAppConfig *config)
 {
         VulkUIConfig c = { 0 };
-        void *font = NULL;
         bool still = false;
 
         if (config)
@@ -77,13 +145,14 @@ VulkUI *vulkui_open(VulkUIApp *app, const VulkUIAppConfig *config)
 
         c.font = app->config.font;
         c.font_size = app->config.font_size;
+        c.medium = app->config.medium;
+        c.bold = app->config.bold;
+        c.icons = app->config.icons;
         memcpy(c.text_sizes, app->config.text_sizes, sizeof c.text_sizes);
-        if (!c.font)
-                c.font = font = vulkui_os_font(&c.font_size);
-        if (c.font)
-                app->ui = vulkui_create(&c);
-        free(font);
-        app->config.font = NULL; /* it was copied */
+        app->ui = create(&c);
+        app->config.font = NULL; /* they were copied */
+        app->config.medium.data = app->config.bold.data = NULL;
+        app->config.icons.data = NULL;
         if (!app->ui) {
                 vulkui_os_log(app, "No usable font");
                 return NULL;
@@ -142,6 +211,7 @@ static void present(VulkUIApp *app)
         switch (vulkui_present(app->ui)) {
         case VULKUI_OK:
                 app->dirty = vulkui_is_animating(app->ui);
+                app->wait = vulkui_wait(app->ui);
                 app->shown = true;
                 app->failures = 0;
                 break;
@@ -225,7 +295,7 @@ bool vulkui_next_frame(VulkUIApp *app)
                 bool idle = app->event_first == app->event_count &&
                             !(app->dirty && visible) && !app->quit;
 
-                vulkui_os_poll(app, idle);
+                vulkui_os_poll(app, !idle ? 0 : visible ? app->wait : -1);
                 visible = vulkui_os_is_visible(app);
                 if (app->event_first < app->event_count) {
                         VulkUIEvent e = app->events[app->event_first++];

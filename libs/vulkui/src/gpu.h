@@ -18,6 +18,27 @@ typedef struct VulkUIBuffer {
         void *ptr;
 } VulkUIBuffer;
 
+/* must match shaders/ui.vert */
+typedef struct VulkUIPush {
+        float scale[2];
+        float clip_center[2], clip_half[2];
+        float time, unused;
+        float clip_radii[4];
+} VulkUIPush;
+
+#define VULKUI_PUSH_STAGES \
+        (VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT)
+
+/* the glyphs, or an image of the program */
+typedef struct VulkUITexture {
+        VkImage image;
+        VkDeviceMemory mem;
+        VkImageView view;
+        VkDescriptorSet ds; /* stays when the rest is destroyed */
+        uint32_t width, height;
+        uint32_t revision; /* of the picture */
+} VulkUITexture;
+
 /* All zero means nothing created: closing accepts partial states. */
 struct VulkUIGPU {
         char *error; /* the one of VulkUI */
@@ -47,20 +68,20 @@ struct VulkUIGPU {
         VkRenderPass render_pass;
         VkDescriptorSetLayout dsl;
         VkDescriptorPool dpool;
-        VkDescriptorSet ds;
         VkPipelineLayout layout;
         VkPipeline pipeline;
 
-        VkImage atlas;
-        VkDeviceMemory atlas_mem;
-        VkImageView atlas_view;
         VkSampler sampler;
+        VulkUITexture atlas;
+        VulkUITexture pictures[MAX_PICTURES];
 
         VkCommandPool cmd_pool;
         VkCommandBuffer cmds[FRAMES_IN_FLIGHT];
         VkFence fences[FRAMES_IN_FLIGHT];
         VkSemaphore acquired[FRAMES_IN_FLIGHT];
         VulkUIBuffer vertices[FRAMES_IN_FLIGHT];
+        VulkUIBuffer indices[FRAMES_IN_FLIGHT];
+        VulkUIBuffer glyphs[FRAMES_IN_FLIGHT]; /* on their way to the atlas */
         unsigned frame;
 
         uint32_t width, height; /* if the surface does not know */
@@ -94,6 +115,7 @@ bool vulkui_gpu_create_pipeline(VulkUIGPU *);
 bool vulkui_gpu_create_commands(VulkUIGPU *);
 bool vulkui_gpu_begin(VulkUIGPU *, VkCommandBuffer);
 bool vulkui_gpu_submit_and_wait(VulkUIGPU *, VkCommandBuffer);
+/* of all the levels of the image */
 void vulkui_gpu_image_barrier(VulkUIGPU *, VkCommandBuffer, VkImage,
                               VkImageLayout from, VkImageLayout to,
                               VkPipelineStageFlags src_stage,
@@ -102,8 +124,14 @@ void vulkui_gpu_image_barrier(VulkUIGPU *, VkCommandBuffer, VkImage,
                               VkAccessFlags dst_access);
 VkImageView vulkui_gpu_create_view(VulkUIGPU *, VkImage, VkFormat);
 
-/* gpu_atlas.c */
-bool vulkui_gpu_create_atlas(VulkUIGPU *, const VulkUIAtlas *);
+/* gpu_texture.c */
+bool vulkui_gpu_create_textures(VulkUIGPU *);
+void vulkui_gpu_destroy_textures(VulkUIGPU *);
+/* The textures become the same as what is in the VulkUI. Before the command
+ * buffer of the frame begins. */
+bool vulkui_gpu_update_textures(VulkUIGPU *, const VulkUI *);
+/* Records the copy of the new glyphs, out of a render pass. */
+bool vulkui_gpu_update_atlas(VulkUIGPU *, VkCommandBuffer, VulkUIAtlas *);
 
 /* gpu_swapchain.c */
 bool vulkui_gpu_create_swapchain(VulkUIGPU *);

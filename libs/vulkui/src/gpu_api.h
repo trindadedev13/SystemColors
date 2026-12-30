@@ -81,10 +81,11 @@
         X(CmdBindPipeline) \
         X(CmdBindDescriptorSets) \
         X(CmdBindVertexBuffers) \
+        X(CmdBindIndexBuffer) \
         X(CmdPushConstants) \
         X(CmdSetViewport) \
         X(CmdSetScissor) \
-        X(CmdDraw)
+        X(CmdDrawIndexed)
 /* clang-format on */
 
 #endif

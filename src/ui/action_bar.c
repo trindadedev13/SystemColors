@@ -45,14 +45,15 @@ void action_bar(VulkUI *ui, float x, float y, float w,
         VulkUIRect row = { x, y + vulkui_dp(ui, 14), w,
                            vulkui_dp(ui, VULKUI_BUTTON_HEIGHT) };
         uint32_t text = status->failed ? vulkui_theme(ui)->error :
-                                         vulkui_theme(ui)->text;
+                                         vulkui_theme(ui)->on_surface;
         uint32_t dot = status->failed ? vulkui_theme(ui)->error :
-                                        vulkui_theme(ui)->accent;
+                                        vulkui_theme(ui)->primary;
         bool can_apply = status->ready || status->busy;
 
         vulkui_draw_rect(ui, back, 0, vulkui_theme(ui)->background);
         vulkui_draw_rect(ui, line, 0,
-                         vulkui_with_alpha(vulkui_theme(ui)->text, 0.12f));
+                         vulkui_with_alpha(vulkui_theme(ui)->on_surface,
+                                           0.12f));
         if (status->busy)
                 dot = vulkui_with_alpha(dot,
                                         0.6f + 0.4f * (float)sin(f->time * 6));

@@ -6,6 +6,8 @@
 #include <vulkui/app.h>
 #include <vulkui/vulkan.h>
 
+#define MAX_PATH_SIZE 1024
+
 typedef enum VulkUIEventKind {
         EVENT_NOTHING, /* a frame without news: see vulkui_begin() */
         EVENT_TOUCH,
@@ -41,6 +43,7 @@ struct VulkUIApp {
         bool drawing; /* between vulkui_begin() and vulkui_end() */
         bool presenting; /* the current frame goes to the screen */
         bool shown; /* at least one did */
+        float wait; /* seconds for the next frame: see vulkui_wait() */
         bool left; /* EVENT_LEAVE was the last thing that happened */
         int failures;
         VulkUIID edited;
@@ -57,15 +60,18 @@ void vulkui_app_event(VulkUIApp *, VulkUIEventKind);
 void vulkui_app_attach(VulkUIApp *);
 /* after vulkui_main() */
 void vulkui_app_close(VulkUIApp *);
+/* a whole file, to be freed, or NULL */
+void *vulkui_app_read(const char *path, size_t *size);
 
 /* ---- each system has these ---- */
 
 /* density, if it asked for less movement, and the window if it makes one */
 bool vulkui_os_open(VulkUIApp *, float *density, bool *still);
-/* a TrueType font, to be freed, or NULL */
-void *vulkui_os_font(size_t *size);
-/* pushes what happened. wait: until something does */
-void vulkui_os_poll(VulkUIApp *, bool wait);
+/* A TrueType font, to be freed, or NULL. Writes where it is. */
+void *vulkui_os_font(size_t *size, char path[MAX_PATH_SIZE]);
+/* Pushes what happened. Waits until something does, or these seconds; less than
+ * 0: for as long as it takes. */
+void vulkui_os_poll(VulkUIApp *, float wait);
 /* there is somewhere to draw */
 bool vulkui_os_is_visible(VulkUIApp *);
 bool vulkui_os_surface(VulkUIApp *, VulkUISurface *);

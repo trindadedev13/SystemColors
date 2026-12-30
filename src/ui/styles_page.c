@@ -126,20 +126,23 @@ static float style_card(VulkUI *ui, int i, float x, float y, float w,
                 editor_set_style(s);
         vulkui_draw_rect(ui, card, vulkui_dp(ui, 26),
                          vulkui_is_held(ui, ID_STYLE + (VulkUIID)i) && enabled ?
-                                 vulkui_mix(vulkui_theme(ui)->surface,
-                                            vulkui_theme(ui)->text, 0.06f) :
-                                 vulkui_theme(ui)->surface);
+                                 vulkui_mix(vulkui_theme(ui)->surface_container,
+                                            vulkui_theme(ui)->on_surface,
+                                            0.06f) :
+                                 vulkui_theme(ui)->surface_container);
         if (editor_theme()->style == s)
                 vulkui_draw_outline(ui, card, vulkui_dp(ui, 26),
-                                    vulkui_dp(ui, 2), vulkui_theme(ui)->accent);
+                                    vulkui_dp(ui, 2),
+                                    vulkui_theme(ui)->primary);
         preview(ui, box,
                 preview_colors(i, vulkui_theme(ui)->dark, status->original),
                 enabled ? 1 : 0.35f);
         vulkui_text(ui, VULKUI_FONT_BUTTON, tx, ty + vulkui_dp(ui, 16),
-                    enabled ? vulkui_theme(ui)->text : vulkui_theme(ui)->muted,
+                    enabled ? vulkui_theme(ui)->on_surface :
+                              vulkui_theme(ui)->on_surface_variant,
                     strings_get(texts[i].name), true);
         vulkui_paragraph(ui, VULKUI_FONT_LABEL, tx, ty + vulkui_dp(ui, 22), tw,
-                         vulkui_theme(ui)->muted, about);
+                         vulkui_theme(ui)->on_surface_variant, about);
         return card.h;
 }
 
@@ -163,15 +166,15 @@ static float spec_card(VulkUI *ui, float x, float y, float w,
                             vulkui_dp(ui, 40) };
 
         vulkui_draw_rect(ui, card, vulkui_dp(ui, 26),
-                         vulkui_theme(ui)->surface);
+                         vulkui_theme(ui)->surface_container);
         vulkui_text(ui, VULKUI_FONT_BUTTON, x + pad, y + vulkui_dp(ui, 32),
-                    vulkui_theme(ui)->text, strings_get(R_string_spec_title),
-                    true);
+                    vulkui_theme(ui)->on_surface,
+                    strings_get(R_string_spec_title), true);
         editor_set_spec((enum color_spec)vulkui_segmented(
                 ui, ID_SPEC, tabs, years, SPEC_COUNT, (int)spec));
         vulkui_paragraph(ui, VULKUI_FONT_LABEL, x + pad,
                          tabs.y + tabs.h + vulkui_dp(ui, 8), iw,
-                         vulkui_theme(ui)->muted, about);
+                         vulkui_theme(ui)->on_surface_variant, about);
         return card.h;
 }
 

@@ -40,13 +40,13 @@ static void contents(VulkUI *ui, VulkUIRect r, const char *reason)
         VulkUIRect row;
 
         vulkui_text_fit(ui, VULKUI_FONT_BUTTON, r.x, r.y + vulkui_dp(ui, 17),
-                        r.w, vulkui_theme(ui)->text,
+                        r.w, vulkui_theme(ui)->on_surface,
                         strings_get(R_string_access_dialog_title), true);
         c.y += vulkui_dp(ui, TITLE_HEIGHT);
         row = vulkui_next(&c, vulkui_paragraph_height(ui, VULKUI_FONT_LABEL,
                                                       r.w, reason));
         vulkui_paragraph(ui, VULKUI_FONT_LABEL, row.x, row.y, row.w,
-                         vulkui_theme(ui)->muted, reason);
+                         vulkui_theme(ui)->on_surface_variant, reason);
         if (vulkui_option(
                     ui, ID_ACCESS_DIALOG,
                     vulkui_next(&c, vulkui_option_height(ui, r.w, root_about)),

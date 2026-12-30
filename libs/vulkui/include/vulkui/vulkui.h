@@ -2,6 +2,9 @@
  *
  * VulkUI: a small immediate-mode UI library in C, drawn with Vulkan.
  *
+ * This is the core: frames, layout, text, shapes, animations and the simplest
+ * widgets. The components of Material 3 are in material.h.
+ *
  * Immediate mode means that there are no widget objects. For every frame the
  * program describes the whole interface again, and each widget function draws
  * it, looks at the touch and returns what happened:
@@ -16,7 +19,7 @@
  *   one from a single thread.
  * - Positions and sizes are in pixels, from the top left corner. vulkui_dp()
  *   converts from density-independent units.
- * - Texts are UTF-8. Characters outside Latin-1 are drawn as "?".
+ * - Texts are UTF-8. Characters that are not in the font are drawn as "?".
  *
  * This header needs neither Vulkan nor any system. app.h runs a program on
  * Android, Windows, Linux and macOS; vulkan.h is for who already has a window.
@@ -33,7 +36,7 @@ extern "C" {
 #endif
 
 #define VULKUI_VERSION_MAJOR 0
-#define VULKUI_VERSION_MINOR 1
+#define VULKUI_VERSION_MINOR 3
 
 typedef struct VulkUI VulkUI;
 
@@ -50,23 +53,55 @@ typedef struct VulkUIRect {
 
 /* ---- life cycle ---- */
 
+/* The styles of text. The first five are the ones of the simple widgets; the
+ * others are the type scale of Material 3. */
 typedef enum VulkUIFont {
         VULKUI_FONT_TITLE,
         VULKUI_FONT_HEADING,
         VULKUI_FONT_BUTTON,
         VULKUI_FONT_BODY,
         VULKUI_FONT_LABEL,
-        VULKUI_FONT_COUNT
+        VULKUI_FONT_COUNT, /* of the ones above */
+
+        VULKUI_DISPLAY_LARGE = VULKUI_FONT_COUNT,
+        VULKUI_DISPLAY_MEDIUM,
+        VULKUI_DISPLAY_SMALL,
+        VULKUI_HEADLINE_LARGE,
+        VULKUI_HEADLINE_MEDIUM,
+        VULKUI_HEADLINE_SMALL,
+        VULKUI_TITLE_LARGE,
+        VULKUI_TITLE_MEDIUM,
+        VULKUI_TITLE_SMALL,
+        VULKUI_BODY_LARGE,
+        VULKUI_BODY_MEDIUM,
+        VULKUI_BODY_SMALL,
+        VULKUI_LABEL_LARGE,
+        VULKUI_LABEL_MEDIUM,
+        VULKUI_LABEL_SMALL,
+        VULKUI_STYLE_COUNT
 } VulkUIFont;
 
+/* a file in memory; copied */
+typedef struct VulkUIFile {
+        const void *data;
+        size_t size;
+} VulkUIFile;
+
 typedef struct VulkUIConfig {
-        /* contents of a TrueType file (.ttf); copied */
+        /* Contents of a TrueType file (.ttf). If it is a variable font, as the
+         * Roboto of Android 12 and later, the other weights come from it. */
         const void *font;
         size_t font_size;
         /* pixels per dp: 1 is 160 dpi. 0 means 1. */
         float density;
         /* in dp; 0 keeps the default: 30, 24, 17, 15 and 13 */
         float text_sizes[VULKUI_FONT_COUNT];
+        /* Optional: the same font with weights 500 and 700. Without them, and
+         * without a variable font, bold text is made from the regular one. */
+        VulkUIFile medium, bold;
+        /* Optional: a font with other icons. Its code points can be used
+         * wherever there is a VulkUIIcon. */
+        VulkUIFile icons;
 } VulkUIConfig;
 
 /* NULL if the font is not usable or there is no memory. */
@@ -88,6 +123,8 @@ typedef struct VulkUITouch {
         bool pressed, released; /* it just happened */
         bool cancelled; /* the system took over the gesture */
         float scroll; /* pixels, from a mouse wheel; the finger is up */
+        float scroll_x; /* the same, sideways */
+        bool hover; /* a mouse is over x and y, without pressing */
 } VulkUITouch;
 
 typedef struct VulkUIFrame {
@@ -117,6 +154,12 @@ bool vulkui_back_pressed(VulkUI *);
 void vulkui_animate(VulkUI *);
 /* After vulkui_end(): true if the program, or a list still moving, asked. */
 bool vulkui_is_animating(const VulkUI *);
+/* After vulkui_end(): seconds until the next frame has to run even if nothing
+ * is touched, for a cursor that blinks or a message that leaves by itself. 0 if
+ * it is animating, and less than 0 if there is nothing to wait for. */
+float vulkui_wait(const VulkUI *);
+/* Asks for a frame after some seconds. */
+void vulkui_animate_after(VulkUI *, float seconds);
 
 /* ---- colors ---- */
 
@@ -134,17 +177,63 @@ uint32_t vulkui_hsv_to_rgb(float h, float s, float v);
 
 /* ---- theme ---- */
 
+/* The color roles of Material 3. "on" is what is drawn over the other one. */
 typedef struct VulkUITheme {
         bool dark;
-        VulkUIColor background; /* the whole window */
-        VulkUIColor surface; /* cards, sheets and dialogs */
-        VulkUIColor control; /* buttons and keys */
-        VulkUIColor text, muted, error;
-        VulkUIColor accent, on_accent;
+        /* motion without bounces: the "standard" scheme instead of the
+         * "expressive" one */
+        bool calm;
+
+        VulkUIColor background, on_background; /* the whole window */
+        VulkUIColor primary, on_primary;
+        VulkUIColor primary_container, on_primary_container;
+        VulkUIColor secondary, on_secondary;
+        VulkUIColor secondary_container, on_secondary_container;
+        VulkUIColor tertiary, on_tertiary;
+        VulkUIColor tertiary_container, on_tertiary_container;
+        VulkUIColor error, on_error;
+        VulkUIColor error_container, on_error_container;
+
+        VulkUIColor surface, on_surface;
+        VulkUIColor surface_variant, on_surface_variant;
+        VulkUIColor surface_dim, surface_bright;
+        VulkUIColor surface_container_lowest, surface_container_low;
+        VulkUIColor surface_container; /* cards, bars and menus */
+        VulkUIColor surface_container_high, surface_container_highest;
+        VulkUIColor inverse_surface, inverse_on_surface, inverse_primary;
+        VulkUIColor outline, outline_variant;
+        VulkUIColor scrim; /* behind sheets and dialogs */
+        VulkUIColor shadow;
+
+        /* the same in the light and in the dark theme */
+        VulkUIColor primary_fixed, primary_fixed_dim;
+        VulkUIColor on_primary_fixed, on_primary_fixed_variant;
+        VulkUIColor secondary_fixed, secondary_fixed_dim;
+        VulkUIColor on_secondary_fixed, on_secondary_fixed_variant;
+        VulkUIColor tertiary_fixed, tertiary_fixed_dim;
+        VulkUIColor on_tertiary_fixed, on_tertiary_fixed_variant;
 } VulkUITheme;
 
-/* accent: 0xRRGGBB */
+/* How the palettes come out of one color, as in Material You. */
+typedef enum VulkUIVariant {
+        VULKUI_TONAL_SPOT, /* the usual one */
+        VULKUI_NEUTRAL, /* almost gray */
+        VULKUI_VIBRANT,
+        VULKUI_EXPRESSIVE, /* the hue of the color is not the main one */
+        VULKUI_RAINBOW,
+        VULKUI_FRUIT_SALAD,
+        VULKUI_MONOCHROME
+} VulkUIVariant;
+
+/* All the roles from one color, 0xRRGGBB. */
+VulkUITheme vulkui_theme_from_color(bool dark, uint32_t color, VulkUIVariant);
+/* vulkui_theme_from_color() with VULKUI_TONAL_SPOT */
 VulkUITheme vulkui_default_theme(bool dark, uint32_t accent);
+/* The purple one: lightColorScheme() and darkColorScheme() of Compose. */
+VulkUITheme vulkui_baseline_theme(bool dark);
+/* One tone, from 0 (black) to 100 (white), of the hue and chroma of a color:
+ * what the palettes are made of. 0xRRGGBB. */
+uint32_t vulkui_tone(uint32_t rgb, float tone);
 /* from now on; may be called in the middle of a frame */
 void vulkui_set_theme(VulkUI *, const VulkUITheme *);
 const VulkUITheme *vulkui_theme(const VulkUI *);
@@ -156,6 +245,8 @@ float vulkui_dp(const VulkUI *, float dp);
 VulkUIRect vulkui_inset(VulkUIRect, float by);
 /* splits r into n equal parts, side by side, and returns part i */
 VulkUIRect vulkui_split(VulkUIRect r, int i, int n, float gap);
+/* a rectangle with this size in the middle of r */
+VulkUIRect vulkui_middle(VulkUIRect r, float width, float height);
 
 /* Hands out rectangles from top to bottom. It is just a value: copy it or
  * change y at will. */
@@ -165,6 +256,17 @@ typedef struct VulkUIColumn {
 } VulkUIColumn;
 
 VulkUIRect vulkui_next(VulkUIColumn *, float height);
+
+/* The same from left to right. With a width, what does not fit goes to another
+ * line; with 0 it goes on forever. y ends as the top of the last line. */
+typedef struct VulkUIRow {
+        float x, y, h;
+        float gap; /* also between the lines */
+        float w;
+        float used; /* of the current line; starts as 0 */
+} VulkUIRow;
+
+VulkUIRect vulkui_next_in_row(VulkUIRow *, float width);
 
 /* A rounded box around what is drawn until vulkui_card_end(). Its height is the
  * one of the previous frame, so it does not have to be known. */
@@ -183,19 +285,34 @@ VulkUIColumn vulkui_scroll_begin(VulkUI *, VulkUIID, VulkUIRect area,
                                  float gap);
 void vulkui_scroll_end(VulkUI *, VulkUIID, const VulkUIColumn *list);
 void vulkui_scroll_to(VulkUI *, VulkUIID, float offset);
+/* how far it is, and how far it can go (0: everything fits) */
+float vulkui_scroll_offset(VulkUI *, VulkUIID, float *limit);
+
+/* The same, sideways. */
+VulkUIRow vulkui_scroll_row_begin(VulkUI *, VulkUIID, VulkUIRect area,
+                                  float gap);
+void vulkui_scroll_row_end(VulkUI *, VulkUIID, const VulkUIRow *);
 
 /* Until the matching pop, nothing is drawn or touched outside of the rectangle
  * (nor outside of the ones already pushed). */
 void vulkui_push_clip(VulkUI *, VulkUIRect);
+/* Also cuts the corners of what is drawn. One inside of another only cuts the
+ * corners of the last one. */
+void vulkui_push_round_clip(VulkUI *, VulkUIRect, float radius);
 void vulkui_pop_clip(VulkUI *);
 
 /* ---- animations ---- */
 
-/* Springs, with the values of Material 3 Expressive. */
+/* Springs, with the values of the motion schemes of Material 3. The first ones
+ * are for what moves, and may pass the target a bit; the FLAT ones never do, and
+ * are for colors and transparency. */
 typedef enum VulkUISpring {
-        VULKUI_SPRING, /* passes the target a bit: for what crosses the screen */
-        VULKUI_SPRING_FAST, /* passes more: for small things */
-        VULKUI_SPRING_FLAT /* never passes: for colors and transparency */
+        VULKUI_SPRING, /* for what crosses part of the screen */
+        VULKUI_SPRING_FAST, /* for small things */
+        VULKUI_SPRING_FLAT,
+        VULKUI_SPRING_SLOW, /* for what crosses the whole screen */
+        VULKUI_SPRING_FLAT_FAST,
+        VULKUI_SPRING_FLAT_SLOW
 } VulkUISpring;
 
 /* A value that goes to target by itself, frame after frame. Each one is known
@@ -209,6 +326,24 @@ float vulkui_spring(VulkUI *, VulkUIID, int part, float target, VulkUISpring);
 float vulkui_spring_from(VulkUI *, VulkUIID, int part, float from, float target,
                          VulkUISpring);
 
+/* The curves of Material 3. */
+typedef enum VulkUIEasing {
+        VULKUI_LINEAR,
+        VULKUI_EMPHASIZED,
+        VULKUI_EMPHASIZED_DECELERATE, /* for what enters */
+        VULKUI_EMPHASIZED_ACCELERATE, /* for what leaves */
+        VULKUI_STANDARD,
+        VULKUI_STANDARD_DECELERATE,
+        VULKUI_STANDARD_ACCELERATE,
+        VULKUI_FAST_OUT_SLOW_IN
+} VulkUIEasing;
+
+/* t from 0 to 1; so is the result */
+float vulkui_ease(VulkUIEasing, float t);
+/* Like vulkui_spring(), but takes a fixed time to get to a new target. */
+float vulkui_tween(VulkUI *, VulkUIID, int part, float target, float seconds,
+                   VulkUIEasing);
+
 /* On by default. For who asked the system for less movement. */
 void vulkui_set_animations(VulkUI *, bool on);
 
@@ -219,17 +354,21 @@ typedef enum VulkUIModal {
         VULKUI_DIALOG /* in the center */
 } VulkUIModal;
 
-/* Something that has to be answered before going on. Draw it after the rest of
- * the frame, one at a time: while it is there, what is behind does not react.
+/* Something that has to be answered before going on: while it is there, what is
+ * behind does not react. It goes over the rest of the frame wherever it is
+ * called, and one may be opened from another.
  *
  * height is the one of the contents, and content receives where to put them.
- * Returns false when there was a tap outside or the back button: then stop showing it, and do not
- * call vulkui_modal_end(). */
+ * Returns false when there was a tap outside, the back button, or the sheet was
+ * dragged down: then stop showing it, and do not call vulkui_modal_end(). */
 bool vulkui_modal_begin(VulkUI *, VulkUIID, VulkUIModal, float max_width,
                         float height, VulkUIRect *content);
 void vulkui_modal_end(VulkUI *);
 
 /* ---- widgets ---- */
+
+/* These are the short way to the most common ones. All the components of
+ * Material 3, with all that they can do, are in <vulkui/material.h>. */
 
 #define VULKUI_BUTTON_HEIGHT 52 /* dp, a good one */
 
@@ -243,10 +382,10 @@ typedef enum VulkUIButtonKind {
 bool vulkui_button(VulkUI *, VulkUIID, VulkUIRect, const char *label,
                    VulkUIButtonKind, bool enabled);
 
-/* A few options side by side. Takes n ids, from the first one on. Returns the
- * selected option, which is another one if it was clicked. */
-int vulkui_segmented(VulkUI *, VulkUIID first, VulkUIRect,
-                     const char *const *labels, int n, int selected);
+/* A few options side by side. Returns the selected one, which is another if it
+ * was clicked. */
+int vulkui_segmented(VulkUI *, VulkUIID, VulkUIRect, const char *const *labels,
+                     int n, int selected);
 
 /* One option of a list where only one can be selected, with a description that
  * may be NULL. True when clicked. */
@@ -307,8 +446,21 @@ void vulkui_focus(VulkUI *, VulkUIID);
 
 /* ---- text ---- */
 
+/* How a VulkUIFont looks. The sizes are in dp and the weights go from 100 to
+ * 900; the ones that the fonts do not have become the closest. */
+typedef struct VulkUITextStyle {
+        float size, line_height;
+        float spacing; /* between the letters */
+        int weight, bold_weight; /* the second one when bold is true */
+} VulkUITextStyle;
+
+VulkUITextStyle vulkui_text_style(const VulkUI *, VulkUIFont);
+void vulkui_set_text_style(VulkUI *, VulkUIFont, const VulkUITextStyle *);
+
 float vulkui_text_size(const VulkUI *, VulkUIFont);
 float vulkui_text_width(const VulkUI *, VulkUIFont, const char *);
+float vulkui_bold_width(const VulkUI *, VulkUIFont, const char *);
+float vulkui_line_height(const VulkUI *, VulkUIFont);
 
 /* y is the baseline */
 void vulkui_text(VulkUI *, VulkUIFont, float x, float y, VulkUIColor,
@@ -319,15 +471,108 @@ void vulkui_text_fit(VulkUI *, VulkUIFont, float x, float y, float max_width,
 void vulkui_text_center(VulkUI *, VulkUIFont, VulkUIRect, VulkUIColor,
                         const char *, bool bold);
 
+typedef enum VulkUIAlign {
+        VULKUI_LEFT,
+        VULKUI_CENTER,
+        VULKUI_RIGHT
+} VulkUIAlign;
+
+/* One line in the middle of the height of a rectangle, cut if it does not fit
+ * in the width. */
+void vulkui_label(VulkUI *, VulkUIFont, VulkUIRect, VulkUIAlign, VulkUIColor,
+                  const char *, bool bold);
+
 /* Breaks the text into lines. y is the top; returns the height. */
 float vulkui_paragraph(VulkUI *, VulkUIFont, float x, float y, float width,
                        VulkUIColor, const char *);
 float vulkui_paragraph_height(const VulkUI *, VulkUIFont, float width,
                               const char *);
 
+/* ---- icons ---- */
+
+/* A code point of the icon font: see icons.h for the names of the ones that
+ * come with the library, from Material Symbols. */
+typedef uint32_t VulkUIIcon;
+/* add to an icon to have it filled */
+#define VULKUI_ICON_FILLED 0x1000000u
+
+/* As big as fits in the rectangle, in the middle of it. */
+void vulkui_icon(VulkUI *, VulkUIIcon, VulkUIRect, VulkUIColor);
+
+/* ---- images ---- */
+
+typedef uint32_t VulkUIImage; /* 0: none */
+
+/* width x height pixels of 4 bytes: red, green, blue and alpha. Copied. 0
+ * without memory. */
+VulkUIImage vulkui_image_create(VulkUI *, const void *rgba, uint32_t width,
+                                uint32_t height);
+void vulkui_image_destroy(VulkUI *, VulkUIImage);
+bool vulkui_image_size(const VulkUI *, VulkUIImage, uint32_t *width,
+                       uint32_t *height);
+/* fills the rectangle; what does not have the same proportions is cut */
+void vulkui_draw_image(VulkUI *, VulkUIImage, VulkUIRect, float radius);
+
 /* ---- shapes ---- */
 
+/* The shapes of Material 3 Expressive. */
+typedef enum VulkUIShape {
+        VULKUI_CIRCLE,
+        VULKUI_SQUARE,
+        VULKUI_SLANTED,
+        VULKUI_ARCH,
+        VULKUI_FAN,
+        VULKUI_ARROW,
+        VULKUI_SEMI_CIRCLE,
+        VULKUI_OVAL,
+        VULKUI_PILL,
+        VULKUI_TRIANGLE,
+        VULKUI_DIAMOND,
+        VULKUI_CLAM_SHELL,
+        VULKUI_PENTAGON,
+        VULKUI_GEM,
+        VULKUI_SUNNY,
+        VULKUI_VERY_SUNNY,
+        VULKUI_COOKIE_4,
+        VULKUI_COOKIE_6,
+        VULKUI_COOKIE_7,
+        VULKUI_COOKIE_9,
+        VULKUI_COOKIE_12,
+        VULKUI_GHOSTISH,
+        VULKUI_CLOVER_4,
+        VULKUI_CLOVER_8,
+        VULKUI_BURST,
+        VULKUI_SOFT_BURST,
+        VULKUI_BOOM,
+        VULKUI_SOFT_BOOM,
+        VULKUI_FLOWER,
+        VULKUI_PUFFY,
+        VULKUI_PUFFY_DIAMOND,
+        VULKUI_PIXEL_CIRCLE,
+        VULKUI_PIXEL_TRIANGLE,
+        VULKUI_BUN,
+        VULKUI_HEART,
+        VULKUI_SHAPE_COUNT
+} VulkUIShape;
+
+/* t goes from 0 (the first shape) to 1 (the second one), and a bit beyond;
+ * angle in radians */
+void vulkui_draw_shape(VulkUI *, VulkUIRect, VulkUIShape, VulkUIShape, float t,
+                       float angle, VulkUIColor);
+
 void vulkui_draw_rect(VulkUI *, VulkUIRect, float radius, VulkUIColor);
+/* a radius for each corner, from the top left one, clockwise */
+void vulkui_draw_corners(VulkUI *, VulkUIRect, const float radii[4],
+                         VulkUIColor);
+/* the shadow of something that is above the rest; elevation in pixels */
+void vulkui_draw_shadow(VulkUI *, VulkUIRect, float radius, float elevation);
+/* part of a circle, with round ends; angles in radians, clockwise, 0 to the
+ * right */
+void vulkui_draw_arc(VulkUI *, float x, float y, float radius, float thickness,
+                     float start, float sweep, VulkUIColor);
+/* a line with round ends; points has n pairs of x and y */
+void vulkui_draw_line(VulkUI *, const float *points, size_t n, float thickness,
+                      VulkUIColor);
 void vulkui_draw_outline(VulkUI *, VulkUIRect, float radius, float thickness,
                          VulkUIColor);
 void vulkui_draw_circle(VulkUI *, float x, float y, float radius, VulkUIColor);
@@ -347,8 +592,31 @@ bool vulkui_clicked(VulkUI *, VulkUIID, VulkUIRect);
 /* True while the finger moves something, even if it leaves the rectangle; tx
  * and ty are the position inside of it, from 0 to 1. */
 bool vulkui_dragged(VulkUI *, VulkUIID, VulkUIRect, float *tx, float *ty);
-/* the finger is holding this widget */
+/* The finger is holding this widget. In a list it takes 0.1 s to be true, since
+ * the finger may be about to scroll. */
 bool vulkui_is_held(const VulkUI *, VulkUIID);
+/* the mouse is over it */
+bool vulkui_is_hovered(const VulkUI *, VulkUIID);
+/* it was held for half a second; true only once */
+bool vulkui_long_pressed(VulkUI *, VulkUIID);
+
+typedef enum VulkUIAxis { VULKUI_VERTICAL, VULKUI_HORIZONTAL } VulkUIAxis;
+
+/* Follows a finger that slides over the rectangle in one direction, even if it
+ * started on a button. While it moves returns true, with how much in *delta; when
+ * it is lifted returns false, with the speed in *speed (pixels per second),
+ * which is 0 at any other time. */
+bool vulkui_panned(VulkUI *, VulkUIID, VulkUIRect, VulkUIAxis, float *delta,
+                   float *speed);
+
+/* How the widgets show that they are being touched: a layer of the color of
+ * what is over them, stronger while a mouse is there, and the wave that starts
+ * at the finger. After the background, before the text. */
+void vulkui_draw_state(VulkUI *, VulkUIID, VulkUIRect, float radius,
+                       VulkUIColor);
+
+/* An id for a part of a widget, made from the one of the widget. */
+VulkUIID vulkui_sub_id(VulkUIID, uint32_t part);
 
 /* ---- to connect a keyboard (app.h already does it) ---- */
 
@@ -373,7 +641,9 @@ typedef enum VulkUIKey {
         VULKUI_KEY_RIGHT,
         VULKUI_KEY_HOME,
         VULKUI_KEY_END,
-        VULKUI_KEY_ENTER
+        VULKUI_KEY_ENTER,
+        VULKUI_KEY_UP,
+        VULKUI_KEY_DOWN
 } VulkUIKey;
 
 /* What was typed. Call before vulkui_begin(), and run a frame after each one. */

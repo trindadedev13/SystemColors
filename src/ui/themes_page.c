@@ -47,13 +47,14 @@ static bool theme_card(VulkUI *ui, VulkUIRect r, int index, bool *opened)
                            colors.w, vulkui_dp(ui, 44) };
         bool confirming = confirm_delete == t->id;
 
-        vulkui_draw_rect(ui, r, vulkui_dp(ui, 26), vulkui_theme(ui)->surface);
+        vulkui_draw_rect(ui, r, vulkui_dp(ui, 26),
+                         vulkui_theme(ui)->surface_container);
         if (editor_theme()->id == t->id)
                 vulkui_draw_outline(ui, r, vulkui_dp(ui, 26), vulkui_dp(ui, 2),
-                                    vulkui_theme(ui)->accent);
+                                    vulkui_theme(ui)->primary);
         vulkui_text_fit(ui, VULKUI_FONT_BUTTON, colors.x,
                         r.y + vulkui_dp(ui, 32), colors.w,
-                        vulkui_theme(ui)->text, t->name, true);
+                        vulkui_theme(ui)->on_surface, t->name, true);
         preview(ui, colors, t);
 
         if (vulkui_button(ui, ID_THEME_OPEN + (VulkUIID)index,
@@ -95,10 +96,10 @@ float themes_page(VulkUI *ui, float x, float y, float w, bool *opened_theme)
                                             vulkui_dp(ui, 40) };
 
                 vulkui_draw_rect(ui, card, vulkui_dp(ui, 26),
-                                 vulkui_theme(ui)->surface);
+                                 vulkui_theme(ui)->surface_container);
                 vulkui_paragraph(ui, VULKUI_FONT_BODY, x + vulkui_dp(ui, 20),
                                  y + vulkui_dp(ui, 18), w - vulkui_dp(ui, 40),
-                                 vulkui_theme(ui)->muted, s);
+                                 vulkui_theme(ui)->on_surface_variant, s);
                 return card.h;
         }
         for (i = 0; i < n; ++i) {

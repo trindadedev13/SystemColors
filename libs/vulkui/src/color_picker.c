@@ -71,33 +71,40 @@ static bool parse_hex(const char *s, uint32_t *color)
 
 static bool hex_row(VulkUI *ui, VulkUIColorPicker *p, VulkUIID id, VulkUIRect r)
 {
+        const VulkUITheme *t = &ui->theme;
+        float line = vulkui_line_height(ui, VULKUI_BODY_LARGE);
         VulkUIRect sample = { r.x + vulkui_dp(ui, 6), r.y + vulkui_dp(ui, 6),
                               vulkui_dp(ui, 36), vulkui_dp(ui, 36) };
-        VulkUIRect field = { sample.x + sample.w, r.y,
-                             r.w - sample.w - vulkui_dp(ui, 6), r.h };
+        VulkUIRect field = { sample.x + sample.w + vulkui_dp(ui, 12),
+                             r.y + (r.h - line) / 2, 0, line };
+        VulkUIEditor editor = { .font = VULKUI_BODY_LARGE,
+                                .kind = VULKUI_INPUT_CODE,
+                                .color = t->on_surface,
+                                .cursor = t->primary,
+                                .touch = r };
         bool changed = false;
         uint32_t color;
 
+        field.w = r.x + r.w - field.x - vulkui_dp(ui, 12);
         /* what is being typed stays there, even if it is not a color yet */
         if (ui->edit.id != id ||
             (parse_hex(p->hex, &color) && color != p->color))
                 snprintf(p->hex, sizeof p->hex, "#%06X",
                          (unsigned)p->color & 0xffffff);
 
-        vulkui_draw_rect(ui, r, vulkui_dp(ui, 16), ui->theme.control);
-        if (vulkui_text_edit(ui, id, field, VULKUI_FONT_HEADING,
-                             vulkui_dp(ui, 32), p->hex, sizeof p->hex,
-                             VULKUI_INPUT_CODE) &&
+        vulkui_draw_rect(ui, r, vulkui_dp(ui, 16),
+                         t->surface_container_highest);
+        if (vulkui_editor(ui, id, field, p->hex, sizeof p->hex, &editor) &&
             parse_hex(p->hex, &color) && color != p->color) {
                 vulkui_color_picker_set(p, color);
                 changed = true;
         }
         if (ui->edit.id == id)
                 vulkui_draw_outline(ui, r, vulkui_dp(ui, 16), vulkui_dp(ui, 2),
-                                    ui->theme.accent);
+                                    t->primary);
         vulkui_draw_rect(ui, sample, vulkui_dp(ui, 12), vulkui_rgb(p->color));
         vulkui_draw_outline(ui, sample, vulkui_dp(ui, 12), vulkui_dp(ui, 0.75f),
-                            vulkui_with_alpha(ui->theme.text, 0.14f));
+                            vulkui_faded(t->on_surface, 0.14f));
         return changed;
 }
 

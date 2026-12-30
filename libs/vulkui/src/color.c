@@ -26,6 +26,17 @@ VulkUIColor vulkui_mix(VulkUIColor a, VulkUIColor b, float t)
         return o;
 }
 
+VulkUIColor vulkui_blend(VulkUIColor a, VulkUIColor b, float t)
+{
+        float x = (float)(a >> 24) * (1 - t), y = (float)(b >> 24) * t;
+
+        /* the color of what cannot be seen does not matter */
+        if (x + y < 0.5f)
+                return 0;
+        return (vulkui_mix(a, b, y / (x + y)) & 0xffffff) |
+               (uint32_t)(x + y + 0.5f) << 24;
+}
+
 static float to_linear(uint32_t c)
 {
         float v = (float)(c & 255) / 255;

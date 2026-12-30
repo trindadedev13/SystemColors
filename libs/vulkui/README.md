@@ -3,13 +3,14 @@
 A small immediate-mode UI library in C, drawn with Vulkan. The same program runs on
 Android, Linux, Windows and macOS.
 
-![The gallery example: buttons, options, a switch, a dialog, text fields and a color picker](docs/gallery.png)
+![The gallery example: buttons, a menu of actions, checkboxes, sliders, a carousel, tabs, lists, a clock to choose the time, progress and a snackbar](docs/gallery.png)
 
-- Buttons, tabs, options, switches, sliders, text fields and a color picker.
+- All the components of Material 3 Expressive, with the sizes, colors, shapes and
+  animations that they have in Jetpack Compose.
+- A theme from any color, the way Material You makes it, or your own.
 - Lists that scroll, cards that grow with what is in them, sheets and dialogs.
-- Animations with springs, using the values of Material 3 Expressive.
 - The keyboard of the system, with its accents, suggestions and corrections.
-- Text with any TrueType font, and shapes with smooth edges at any density.
+- Text with any TrueType font, variable ones too, and 200 icons.
 - No global variables, no Java, and it only draws when something changes.
 
 ## A whole program
@@ -46,6 +47,33 @@ touch, a key, an animation. Inside the loop, the whole interface is described ag
 widget function draws the widget, looks at the touch and returns what happened.
 
 [`examples/gallery`](examples/gallery) uses everything.
+
+## Components
+
+They are in [`vulkui/material.h`](include/vulkui/material.h). The last parameter is a
+struct with what is optional, and may be `NULL`:
+
+```c
+if (m3_button(ui, ID_SAVE, r, "Save",
+              &(M3Button){ .style = M3_TONAL, .icon = VULKUI_ICON_SAVE }))
+        save();
+m3_checkbox(ui, ID_WIFI, r, &only_wifi, NULL);
+```
+
+| | |
+| --- | --- |
+| Buttons | filled, tonal, elevated, outlined and text, in five sizes; icon buttons, groups, split and segmented buttons |
+| Floating | action buttons, extended ones, their menu, toolbars |
+| Selection | checkboxes, radio buttons, switches, chips, sliders (with steps, centered, vertical, for a range) |
+| Text | filled and outlined fields, with icons, prefix, counter, password, many lines; a select, a search bar |
+| Date and time | calendar, range of dates, clock, typing either of them |
+| Containers | cards, lists, carousels, dialogs, sheets, menus, tooltips, snackbars |
+| Navigation | app bars that shrink or hide with the list, bottom bars, navigation bar, rail and drawer, tabs |
+| Progress | lines and circles, wavy or not, the loading shape, pull to refresh |
+| Others | badges, dividers, swipe to dismiss, the 35 shapes and how one becomes another |
+
+The simple ones in `vulkui/vulkui.h` (`vulkui_button()`, `vulkui_switch()`...) are the
+same components with fewer choices.
 
 ## Adding it to a project
 
@@ -92,18 +120,19 @@ The headers are the documentation:
 
 | Header | What it is for |
 | --- | --- |
-| [`vulkui/vulkui.h`](include/vulkui/vulkui.h) | everything that describes the interface |
+| [`vulkui/vulkui.h`](include/vulkui/vulkui.h) | layout, text, drawing, themes, animations and simple widgets |
+| [`vulkui/material.h`](include/vulkui/material.h) | the components of Material 3 |
+| [`vulkui/icons.h`](include/vulkui/icons.h) | the names of the icons |
 | [`vulkui/app.h`](include/vulkui/app.h) | the window and the loop, in every system |
 | [`vulkui/vulkan.h`](include/vulkui/vulkan.h) | for who already has a Vulkan surface and a loop; link only `vulkui::vulkui` |
 
 Types are called `VulkUISomething`, functions `vulkui_something()` and constants
-`VULKUI_SOMETHING`.
+`VULKUI_SOMETHING`. The ones of `material.h` start with `M3` and `m3_`.
 
 ### Ids
 
 Each widget that can be touched has a number, chosen by the program and different from
-the others on the screen. Some take more than one, which the header says. Lists add the
-index to a base:
+the others on the screen. Lists add the index to a base:
 
 ```c
 if (vulkui_button(ui, ID_DELETE + i, r, "Delete", VULKUI_DANGER, true))
@@ -160,8 +189,22 @@ does, the system takes care of it.
 
 ### Theme
 
-`vulkui_default_theme(dark, accent)` makes one from a color. It is a plain struct: change
-what you want and call `vulkui_set_theme()`.
+```c
+VulkUITheme theme = vulkui_theme_from_color(dark, 0x7C5CFF, VULKUI_TONAL_SPOT);
+
+vulkui_set_theme(ui, &theme);
+```
+
+A theme is a plain struct with the color roles of Material 3, like `primary`,
+`on_primary` and `surface_container`: change what you want, or fill all of them.
+`VulkUIVariant` has the styles of Material You.
+
+### Fonts
+
+The weights 500 and 700 come from the font if it is a variable one, as the Roboto of
+Android 12 and later, or from the files in `VulkUIConfig`. `vulkui/app.h` looks for a
+font of the system, and for those weights next to it. For the same text as Compose the
+font has to be Roboto.
 
 ### Animations
 
@@ -185,19 +228,20 @@ bool dot(VulkUI *ui, VulkUIID id, VulkUIRect r)
                                    VULKUI_SPRING_FAST);
 
         vulkui_draw_circle(ui, r.x + r.w / 2, r.y + r.h / 2, r.h / 2 * grow,
-                           vulkui_theme(ui)->accent);
+                           vulkui_theme(ui)->primary);
         return vulkui_clicked(ui, id, r);
 }
 ```
 
 ## Limits
 
-- Only Latin-1 characters are drawn; the others become `?`. No right-to-left text.
-- One finger, and fields with a single line. No selection of text yet.
+- Any character that is in the font is drawn, but one by one: no right-to-left text,
+  ligatures or color emoji. The ones that it lacks become `?`.
+- One finger. No selection of text yet.
 - No screen reader support.
 - On computers the theme starts light: GLFW does not tell which one the system uses.
 - No iOS.
-- Version 0.2: the API may still change.
+- Version 0.3: the API may still change.
 
 ## Building the example
 
@@ -235,18 +279,28 @@ the screen with `vulkui_find_text()`.
 | Where | What it has |
 | --- | --- |
 | `src/context.c` | life cycle, frames and theme |
-| `src/draw.c`, `text.c`, `color.c` | shapes, text and colors |
-| `src/input.c`, `layout.c`, `modal.c` | touch, scrolling, cards, sheets and dialogs |
-| `src/widgets.c`, `edit.c`, `color_picker.c` | widgets |
+| `src/draw.c`, `path.c`, `shapes.c`, `layer.c` | rectangles, lines, the shapes of Material and what goes over the rest |
+| `src/font.c`, `text.c`, `image.c` | glyphs, text and images |
+| `src/color.c`, `hct.c`, `theme.c` | colors and themes |
+| `src/input.c`, `layout.c`, `modal.c`, `edit.c` | touch, scrolling, cards, sheets, dialogs and typing |
+| `src/m3/` | the components of Material 3 |
+| `src/widgets.c`, `color_picker.c` | the simple widgets |
 | `src/spring.c` | animations |
 | `src/gpu_*.c` | the Vulkan renderer |
 | `src/app/app.c` | the loop, the same for all systems |
 | `src/app/android/`, `src/app/desktop/` | what is different in each one |
 | `shaders/` | run `build.sh` after changing one (uses `glslangValidator`) |
+| `icons/` | `build.py` makes the font of icons from the names in `names.txt` |
 
 To add a system, write the functions at the end of `src/app/app_internal.h`.
 
 ## License
 
 [GPLv3](LICENSE): a program that uses VulkUI has to be under it too when it is
-distributed. `third_party/stb_truetype.h` is by Sean Barrett (public domain or MIT).
+distributed.
+
+- `third_party/stb_truetype.h` is by Sean Barrett (public domain or MIT).
+- Under the [Apache License 2.0](LICENSE-APACHE): the icons are some of Google's
+  Material Symbols; `src/hct.c` is a port of material-color-utilities and `src/shapes.c`
+  of graphics-shapes and the shapes of Compose Material 3; the components follow the
+  measures and animations of Compose Material 3.

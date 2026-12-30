@@ -39,7 +39,7 @@ void color_sheet(VulkUI *ui, VulkUIRect r)
                  palette_row_name(color_index / PALETTE_TONES),
                  palette_tone_name(color_index % PALETTE_TONES));
         vulkui_text(ui, VULKUI_FONT_BUTTON, r.x, r.y + vulkui_dp(ui, 20),
-                    vulkui_theme(ui)->text, title, true);
+                    vulkui_theme(ui)->on_surface, title, true);
 
         vulkui_color_picker(ui, ID_COLOR_PICKER, place, &picker);
 

@@ -12,7 +12,7 @@ endif()
 install(EXPORT vulkui FILE vulkui-targets.cmake NAMESPACE vulkui::
   DESTINATION ${VULKUI_CMAKE_DIR})
 install(DIRECTORY include/vulkui DESTINATION include)
-install(FILES LICENSE DESTINATION .)
+install(FILES LICENSE LICENSE-APACHE DESTINATION .)
 
 write_basic_package_version_file(${PROJECT_BINARY_DIR}/vulkui-config-version.cmake
   COMPATIBILITY SameMinorVersion)

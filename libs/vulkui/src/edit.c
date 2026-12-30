@@ -2,11 +2,14 @@
 /* The text being typed. Only one field at a time has it: the focus.
  *
  * What is typed goes to a copy, because the text of the program is only within
- * reach when vulkui_text_field() is called. */
+ * reach when the field is drawn. */
 #include <math.h>
 #include <string.h>
 
 #include "internal.h"
+
+#define BLINK 0.5 /* seconds */
+#define BULLET "\xe2\x80\xa2"
 
 /* length of the longest beginning of s that fits, without cutting a character */
 static size_t fit(const char *s, size_t length, size_t max)
@@ -74,9 +77,10 @@ void vulkui_edit_set(VulkUI *ui, const char *text, size_t cursor)
 void vulkui_edit_insert(VulkUI *ui, const char *text)
 {
         VulkUIEdit *e = &ui->edit;
-        size_t length = strlen(e->text), n = strcspn(text, "\r\n");
+        size_t length = strlen(e->text);
+        size_t n = strcspn(text, e->lines ? "\r" : "\r\n");
 
-        if (e->id == 0)
+        if (e->id == 0 || length >= e->size - 1)
                 return;
         n = fit(text, n, e->size - 1 - length);
         if (n == 0)
@@ -123,7 +127,16 @@ void vulkui_edit_key(VulkUI *ui, VulkUIKey key)
                 e->cursor = strlen(e->text);
                 break;
         case VULKUI_KEY_ENTER:
-                vulkui_focus(ui, 0);
+                if (e->lines)
+                        vulkui_edit_insert(ui, "\n");
+                else
+                        vulkui_focus(ui, 0);
+                break;
+        case VULKUI_KEY_UP:
+                ++e->up;
+                break;
+        case VULKUI_KEY_DOWN:
+                --e->up;
                 break;
         }
 }
@@ -159,12 +172,14 @@ void vulkui_edit_end(VulkUI *ui)
 }
 
 static void take_focus(VulkUIEdit *e, VulkUIID id, const char *text,
-                       size_t size, VulkUIInput kind)
+                       size_t size, const VulkUIEditor *o)
 {
         e->id = id;
         e->wanted = 0;
         e->taken = true;
-        e->kind = kind;
+        e->kind = o->kind;
+        e->lines = o->lines;
+        e->up = 0;
         e->size = size < sizeof e->text ? size : sizeof e->text;
         e->changed = false;
         e->reveal = true;
@@ -193,15 +208,111 @@ static bool sync(VulkUIEdit *e, char *text, size_t size)
 
 /* ---- the field ---- */
 
-/* the position between two characters that is closest to x */
-static size_t cursor_at(const VulkUI *ui, VulkUIFont f, const char *s, float x)
+/* what is seen, and where each part of it is */
+typedef struct Shown {
+        char dots[VULKUI_TEXT_MAX * 3 + 1]; /* of a password */
+        const char *text;
+        size_t cursor; /* in the text above */
+        VulkUIFont font;
+        float width, height; /* of a line */
+        bool password, lines;
+} Shown;
+
+static size_t to_dots(const char *s, size_t bytes)
+{
+        size_t i, n = 0;
+
+        for (i = 0; i < bytes; i = next(s, i))
+                n += sizeof BULLET - 1;
+        return n;
+}
+
+static size_t from_dots(const char *s, size_t bytes)
 {
         size_t i = 0;
 
-        while (s[i] != '\0') {
-                size_t j = next(s, i);
-                float middle = (vulkui_text_width_n(ui, f, s, i) +
-                                vulkui_text_width_n(ui, f, s, j)) /
+        for (; bytes > 0 && s[i]; bytes -= sizeof BULLET - 1)
+                i = next(s, i);
+        return i;
+}
+
+static void show(const VulkUI *ui, Shown *w, const char *text, size_t cursor,
+                 float width, const VulkUIEditor *o)
+{
+        w->text = text;
+        w->cursor = cursor;
+        w->font = o->font;
+        w->width = width;
+        w->height = vulkui_line_height(ui, o->font);
+        w->password = o->password;
+        w->lines = o->lines;
+        if (o->password && strlen(text) < VULKUI_TEXT_MAX) {
+                size_t i, n = to_dots(text, strlen(text));
+
+                for (i = 0; i < n; i += sizeof BULLET - 1)
+                        memcpy(w->dots + i, BULLET, sizeof BULLET - 1);
+                w->dots[n] = '\0';
+                w->text = w->dots;
+                w->cursor = to_dots(text, cursor);
+        }
+}
+
+/* the end of the line that starts at start, and the start of the next one */
+static size_t line_end(const VulkUI *ui, const Shown *w, size_t start,
+                       size_t *next_start)
+{
+        const char *s = w->text + start;
+        size_t n;
+
+        if (!w->lines) {
+                *next_start = strlen(w->text);
+                return *next_start;
+        }
+        n = vulkui_next_line(ui, w->font, w->width, &s, false);
+        *next_start = (size_t)(s - w->text);
+        return start + n;
+}
+
+/* the line of the cursor and where that line starts */
+static int cursor_line(const VulkUI *ui, const Shown *w, size_t *start)
+{
+        size_t at = 0, after, length = strlen(w->text);
+        int line = 0;
+
+        for (*start = 0; at < length || line == 0; ++line) {
+                line_end(ui, w, at, &after);
+                *start = at;
+                if (w->cursor < after || after >= length)
+                        break;
+                at = after;
+        }
+        /* a line break at the end starts one more */
+        if (w->lines && length > 0 && w->text[length - 1] == '\n' &&
+            w->cursor == length) {
+                *start = length;
+                ++line;
+        }
+        return line;
+}
+
+/* the position in a line that is closest to x */
+static size_t closest(const VulkUI *ui, const Shown *w, int line, float x)
+{
+        size_t start = 0, after, end, i, length = strlen(w->text);
+
+        for (end = line_end(ui, w, 0, &after); line > 0 && after < length;
+             --line) {
+                start = after;
+                end = line_end(ui, w, start, &after);
+        }
+        if (line > 0) /* under the last one, that ends with a line break */
+                return length;
+        for (i = start; i < end;) {
+                size_t j = next(w->text, i);
+                float middle = (vulkui_width_n(ui, w->font, w->text + start,
+                                               i - start, false) +
+                                vulkui_width_n(ui, w->font, w->text + start,
+                                               j - start, false)) /
                                2;
 
                 if (x < middle)
@@ -211,117 +322,132 @@ static size_t cursor_at(const VulkUI *ui, VulkUIFont f, const char *s, float x)
         return i;
 }
 
-/* baseline: from the top of r */
-static void draw(VulkUI *ui, VulkUIFont f, VulkUIRect r, float baseline,
-                 const char *text, bool focused)
+static void draw_lines(VulkUI *ui, const Shown *w, VulkUIRect r,
+                       VulkUIColor color)
 {
-        const VulkUITheme *t = &ui->theme;
-        float x = r.x, y = r.y + baseline, h = vulkui_text_size(ui, f) * 1.3f;
-        VulkUIRect clip = { r.x - vulkui_dp(ui, 2), r.y, r.w + vulkui_dp(ui, 4),
-                            r.h };
-        VulkUIRect cursor = { 0, y - h * 0.77f, vulkui_dp(ui, 2), h };
-        float at;
+        size_t at = 0, length = strlen(w->text);
 
-        if (!focused) {
-                vulkui_text_fit(ui, f, x, y, r.w, t->text, text, false);
-                return;
+        while (at < length) {
+                size_t start = at, end = line_end(ui, w, at, &at);
+
+                vulkui_text_n(ui, w->font, r.x,
+                              r.y + w->height / 2 +
+                                      vulkui_baseline(ui, w->font),
+                              color, w->text + start, end - start, false);
+                r.y += w->height;
         }
-        /* long texts move, to keep the cursor in sight */
-        at = vulkui_text_width_n(ui, f, text, ui->edit.cursor);
-        ui->edit.scroll = fmaxf(ui->edit.scroll, at - r.w);
-        ui->edit.scroll = fminf(ui->edit.scroll, at);
-        x -= ui->edit.scroll;
-        cursor.x = x + at;
+}
+
+static void draw_cursor(VulkUI *ui, float x, float y, float height,
+                        VulkUIColor color)
+{
+        VulkUIEdit *e = &ui->edit;
+        double age;
+        VulkUIRect r = { x, y, vulkui_dp(ui, 2), height };
+
+        if (e->last_cursor != e->cursor || e->taken) {
+                e->last_cursor = e->cursor;
+                e->since = ui->frame.time;
+        }
+        age = fmod(ui->frame.time - e->since, 2 * BLINK);
+        if (ui->still || age < BLINK)
+                vulkui_draw_rect(ui, r, 0, color);
+        if (!ui->still)
+                vulkui_animate_after(
+                        ui, (float)((age < BLINK ? BLINK : 2 * BLINK) - age));
+}
+
+/* long texts move, to keep the cursor in sight; the end of the text never
+ * leaves the end of the field */
+static float follow(float scroll, float from, float to, float size, float all)
+{
+        scroll = fminf(scroll, fmaxf(0, all - size));
+        return fmaxf(0, fminf(fmaxf(scroll, to - size), from));
+}
+
+static void draw_focused(VulkUI *ui, Shown *w, VulkUIRect r, bool clicked,
+                         const VulkUIEditor *o)
+{
+        VulkUIEdit *e = &ui->edit;
+        float margin = vulkui_dp(ui, 2), at;
+        VulkUIRect clip = { r.x - margin, r.y, r.w + 2 * margin, r.h };
+        size_t start;
+        int line = cursor_line(ui, w, &start), go = line - e->up;
+
+        at = vulkui_width_n(ui, w->font, w->text + start, w->cursor - start,
+                            false);
+        if (clicked) {
+                at = ui->touch.x - r.x + (w->lines ? 0 : e->scroll);
+                go = w->lines ? (int)((ui->touch.y - r.y + e->scroll) /
+                                      w->height) :
+                                0;
+        }
+        if (go != line || clicked) {
+                size_t to = go < 0 ? 0 : closest(ui, w, go, at);
+
+                w->cursor = to;
+                e->cursor = w->password ? from_dots(e->text, to) : to;
+                ++e->revision;
+                line = cursor_line(ui, w, &start);
+                at = vulkui_width_n(ui, w->font, w->text + start,
+                                    w->cursor - start, false);
+        }
+        e->up = 0;
+        at = fminf(at, w->lines ? r.w : at);
+        if (w->lines) {
+                e->scroll = follow(e->scroll, (float)line * w->height,
+                                   (float)(line + 1) * w->height, r.h,
+                                   (float)(line + 1) * w->height);
+                r.y -= e->scroll;
+        } else {
+                e->scroll = follow(e->scroll, at, at, r.w,
+                                   vulkui_width_n(ui, w->font, w->text,
+                                                  strlen(w->text), false));
+                r.x -= e->scroll;
+        }
         vulkui_push_clip(ui, clip);
-        vulkui_text(ui, f, x, y, t->text, text, false);
-        vulkui_draw_rect(ui, cursor, vulkui_dp(ui, 1), t->accent);
+        draw_lines(ui, w, r, o->color);
+        draw_cursor(ui, r.x + at, r.y + (float)line * w->height, w->height,
+                    o->cursor);
         vulkui_pop_clip(ui);
 }
 
-bool vulkui_text_edit(VulkUI *ui, VulkUIID id, VulkUIRect r, VulkUIFont f,
-                      float baseline, char *text, size_t size, VulkUIInput kind)
+bool vulkui_editor(VulkUI *ui, VulkUIID id, VulkUIRect r, char *text,
+                   size_t size, const VulkUIEditor *o)
 {
         VulkUIEdit *e = &ui->edit;
-        float pad = vulkui_dp(ui, 16);
-        VulkUIRect inner = { r.x + pad, r.y, r.w - 2 * pad, r.h };
-        bool clicked = vulkui_clicked(ui, id, r), changed = false;
+        bool clicked = vulkui_clicked(ui, id, o->touch) && !o->disabled;
+        bool changed = false;
+        Shown w;
 
         if (size == 0)
                 return false;
-        if (e->id != id && (clicked || e->wanted == id))
-                take_focus(e, id, text, size, kind);
+        if (o->disabled && e->id == id)
+                e->id = 0;
+        if (e->id != id && (clicked || (e->wanted == id && !o->disabled)))
+                take_focus(e, id, text, size, o);
         else if (e->id == id)
                 changed = sync(e, text, size);
 
-        if (e->id == id) {
-                e->seen = true;
-                if (clicked) {
-                        e->cursor =
-                                cursor_at(ui, f, e->text,
-                                          ui->touch.x - inner.x + e->scroll);
-                        ++e->revision;
-                }
-                if (e->reveal) {
-                        e->reveal = false;
-                        vulkui_reveal(ui, r);
-                }
+        if (!o->lines) {
+                float height = vulkui_line_height(ui, o->font);
+
+                r.y += (r.h - height) / 2;
+                r.h = height;
         }
-        draw(ui, f, inner, baseline, text, e->id == id);
-        return changed;
-}
-
-/* The label is in the place of the text while there is none, and goes to the
- * top, smaller, to make room for it. */
-static void draw_label(VulkUI *ui, VulkUIRect r, const char *label, float up,
-                       VulkUIColor color)
-{
-        float ratio = vulkui_text_size(ui, VULKUI_FONT_LABEL) /
-                      vulkui_text_size(ui, VULKUI_FONT_BUTTON);
-        float x = r.x + vulkui_dp(ui, 16), y = r.y + r.h / 2 + vulkui_dp(ui, 6);
-        size_t vertex = ui->vertex_count;
-
-        vulkui_text_fit(ui, VULKUI_FONT_BUTTON, x, y, r.w - vulkui_dp(ui, 32),
-                        color, label, false);
-        vulkui_transform(ui, vertex, ui->draw_count, x, y, 1 + (ratio - 1) * up,
-                         -vulkui_dp(ui, 14) * up, 1);
-}
-
-bool vulkui_text_field(VulkUI *ui, VulkUIID id, VulkUIRect r, char *text,
-                       size_t size, const VulkUITextField *field)
-{
-        static const VulkUITextField plain;
-        const VulkUITheme *t = &ui->theme;
-        const VulkUITextField *o = field ? field : &plain;
-        float middle = r.h / 2 + vulkui_dp(ui, 6), focus, up;
-        bool focused, changed;
-        VulkUIColor line;
-
-        vulkui_draw_rect(ui, r, vulkui_dp(ui, 16), t->control);
-        changed = vulkui_text_edit(ui, id, r, VULKUI_FONT_BUTTON,
-                                   middle + (o->label ? vulkui_dp(ui, 9) : 0),
-                                   text, size, o->input);
-        focused = ui->edit.id == id;
-        focus = vulkui_spring(ui, id, PART_ON, focused ? 1 : 0,
-                              VULKUI_SPRING_FLAT);
-        up = vulkui_spring(ui, id, PART_LABEL,
-                           focused || text[0] != '\0' ? 1 : 0, VULKUI_SPRING);
-        line = o->error ? t->error : t->accent;
-        if (o->label)
-                draw_label(ui, r, o->label, up,
-                           o->error ? t->error :
-                                      vulkui_mix(t->muted, t->accent,
-                                                 vulkui_clamp(focus, 0, 1)));
-        if (o->hint && text[0] == '\0' && (focused || !o->label))
-                vulkui_text_fit(
-                        ui, VULKUI_FONT_BUTTON, r.x + vulkui_dp(ui, 16),
-                        r.y + middle + (o->label ? vulkui_dp(ui, 9) : 0),
-                        r.w - vulkui_dp(ui, 32),
-                        vulkui_with_alpha(t->muted, 0.6f), o->hint, false);
-        if (o->error || focus > 0.01f)
-                vulkui_draw_outline(
-                        ui, r, vulkui_dp(ui, 16), vulkui_dp(ui, 2),
-                        o->error ? line :
-                                   vulkui_with_alpha(line, vulkui_clamp(focus,
-                                                                        0, 1)));
+        if (e->id != id) {
+                show(ui, &w, text, 0, r.w, o);
+                vulkui_push_clip(ui, r);
+                draw_lines(ui, &w, r, o->color);
+                vulkui_pop_clip(ui);
+                return changed;
+        }
+        e->seen = true;
+        if (e->reveal) {
+                e->reveal = false;
+                vulkui_reveal(ui, o->touch);
+        }
+        show(ui, &w, e->text, e->cursor, r.w, o);
+        draw_focused(ui, &w, r, clicked, o);
         return changed;
 }
