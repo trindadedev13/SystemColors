@@ -3,6 +3,7 @@
 #include "android/app.h"
 
 #include <stdio.h>
+#include <sys/system_properties.h>
 
 #include <vulkui/app.h>
 
@@ -20,6 +21,14 @@ static void wake(void *app)
         vulkui_wake(app);
 }
 
+/* Only Samsung sets it. Any app can read it, without root nor Shizuku. */
+static bool is_one_ui(void)
+{
+        char version[PROP_VALUE_MAX] = "";
+
+        return __system_property_get("ro.build.version.oneui", version) > 0;
+}
+
 static void load(ANativeActivity *activity)
 {
         const char *dir = activity->internalDataPath;
@@ -29,6 +38,7 @@ static void load(ANativeActivity *activity)
         editor_load_draft(draft);
         material_set_dir(dir);
         settings_open(dir);
+        task_set_one_ui(is_one_ui());
         shizuku_init(activity);
 }
 

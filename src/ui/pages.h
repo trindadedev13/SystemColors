@@ -21,6 +21,11 @@ float action_bar_height(VulkUI *, float w, const struct task_status *);
 void action_bar(VulkUI *, float x, float y, float w,
                 const struct task_status *);
 
+/* What the quick panel of One UI looks like with these colors. Returns its
+ * height. */
+float panel_card(VulkUI *, float x, float y, float w,
+                 const int32_t colors[PALETTE_SIZE], enum access);
+
 /* "Accent 1" and 0-1000, as in Android's system_accent1_500 */
 const char *palette_row_name(int row);
 int palette_tone_name(int tone);

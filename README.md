@@ -8,6 +8,8 @@ Changes the colors of Android 12 and newer, One UI included. Written in C, with 
   the script where this app came from.
 - **Color by color:** tap any of the 65 colors of the palette to change only that
   one. It gets a dot and stays the same when you change the main color.
+- **Quick panel** (only in One UI): a preview of it with the new colors, before
+  applying them.
 - **Themes:** save the palette with a name to open, update or delete it later.
 - **Apply and Restore:** the original colors are kept, to go back to them.
 - **Settings** (the icon at the top): choose between root and Shizuku, or let the app

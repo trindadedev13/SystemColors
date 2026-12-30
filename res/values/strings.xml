@@ -21,6 +21,21 @@
     <string name="save_theme">Save theme</string>
     <string name="reset_color">Reset</string>
 
+    <!-- The preview of One UI's quick panel, in the editor -->
+    <string name="panel_title">Quick panel</string>
+    <string name="panel_about">How the quick panel of One UI will look. Approximate: the grays change with your wallpaper, and the tones with the version.</string>
+    <string name="panel_needs_root">The quick panel of One UI only changes with root, not with Shizuku.</string>
+    <string name="panel_date">Wed, Dec 30</string>
+    <string name="panel_connected">Connected</string>
+    <string name="panel_play_music">Play music</string>
+    <string name="panel_calls">Calls</string>
+    <string name="panel_messages">Messages</string>
+    <string name="panel_mobile_data">Mobile data</string>
+    <string name="panel_turned_off">Turned off</string>
+    <string name="panel_no_service">No service</string>
+    <string name="panel_mirror">Mirror screen</string>
+    <string name="panel_modes">Modes</string>
+
     <!-- Styles, in the order of enum palette_style -->
     <string name="style_classic">Classic</string>
     <string name="style_classic_about">The first one this app had. Keeps the device\'s grays and the lightness of each tone.</string>

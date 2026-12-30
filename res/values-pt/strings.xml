@@ -21,6 +21,21 @@
     <string name="save_theme">Salvar tema</string>
     <string name="reset_color">Redefinir</string>
 
+    <!-- The preview of One UI's quick panel, in the editor -->
+    <string name="panel_title">Painel rápido</string>
+    <string name="panel_about">Como o painel rápido da One UI vai ficar. É aproximado: os cinzas mudam com o papel de parede, e os tons com a versão.</string>
+    <string name="panel_needs_root">O painel rápido da One UI só muda com root, não com o Shizuku.</string>
+    <string name="panel_date">Qua., 30 de dez.</string>
+    <string name="panel_connected">Conectado</string>
+    <string name="panel_play_music">Tocar música</string>
+    <string name="panel_calls">Chamadas</string>
+    <string name="panel_messages">Mensagens</string>
+    <string name="panel_mobile_data">Dados móveis</string>
+    <string name="panel_turned_off">Desativado</string>
+    <string name="panel_no_service">Sem serviço</string>
+    <string name="panel_mirror">Espelhar tela</string>
+    <string name="panel_modes">Modos</string>
+
     <!-- Styles, in the order of enum palette_style -->
     <string name="style_classic">Clássico</string>
     <string name="style_classic_about">O primeiro que o app teve. Mantém os cinzas do aparelho e a claridade de cada tom.</string>
