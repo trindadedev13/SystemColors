@@ -23,7 +23,7 @@
 
     <!-- The preview of One UI's quick panel, in the editor -->
     <string name="panel_title">Painel rápido</string>
-    <string name="panel_about">Como o painel rápido da One UI vai ficar. É aproximado: os cinzas mudam com o papel de parede, e os tons com a versão.</string>
+    <string name="panel_about">Como o painel rápido da One UI vai ficar. O fundo é só um exemplo: o de verdade vem do seu papel de parede.</string>
     <string name="panel_needs_root">O painel rápido da One UI só muda com root, não com o Shizuku.</string>
     <string name="panel_date">Qua., 30 de dez.</string>
     <string name="panel_connected">Conectado</string>

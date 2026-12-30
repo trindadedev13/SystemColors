@@ -22,6 +22,8 @@ void editor_set_color(int index, uint32_t rgb);
 void editor_reset_color(int index); /* back to the generated color */
 void editor_reset_all(void);
 int editor_edit_count(void);
+/* true if the palette has no color at all, which One UI has to know */
+bool editor_is_gray(void);
 
 /* true if there are changes that are not in the saved theme */
 bool editor_is_modified(void);

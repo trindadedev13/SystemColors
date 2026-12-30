@@ -126,6 +126,21 @@ static float swatch_rows(VulkUI *ui, float x, float y, float w,
         return y - top;
 }
 
+/* the original palette does not come with that information */
+static bool has_no_color(const int32_t *colors)
+{
+        int i;
+
+        for (i = 0; i < PALETTE_TONES; ++i) {
+                const uint32_t c = (uint32_t)colors[i];
+
+                if ((c & 0xff) != (c >> 8 & 0xff) ||
+                    (c & 0xff) != (c >> 16 & 0xff))
+                        return false;
+        }
+        return true;
+}
+
 static float palette_card(VulkUI *ui, float x, float y, float w,
                           const struct task_status *status)
 {
@@ -194,6 +209,8 @@ float editor_page(VulkUI *ui, float x, float y, float w,
                 y += panel_card(ui, x, y, w,
                                 showing ? editor_theme()->colors :
                                           status->original,
+                                showing ? editor_is_gray() :
+                                          has_no_color(status->original),
                                 status->access) +
                      vulkui_dp(ui, 12);
         y += palette_card(ui, x, y, w, status);

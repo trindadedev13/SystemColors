@@ -23,7 +23,7 @@
 
     <!-- The preview of One UI's quick panel, in the editor -->
     <string name="panel_title">Quick panel</string>
-    <string name="panel_about">How the quick panel of One UI will look. Approximate: the grays change with your wallpaper, and the tones with the version.</string>
+    <string name="panel_about">How the quick panel of One UI will look. The background is only an example: the real one comes from your wallpaper.</string>
     <string name="panel_needs_root">The quick panel of One UI only changes with root, not with Shizuku.</string>
     <string name="panel_date">Wed, Dec 30</string>
     <string name="panel_connected">Connected</string>
