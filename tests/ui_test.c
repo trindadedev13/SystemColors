@@ -325,6 +325,12 @@ static void test_swipes(void)
         check(!shows(R_string_spec_title), "and to the themes");
         swipe(900, 1200, -500, 5);
         check(!shows(R_string_spec_title), "which are the last");
+        touch(900, 1200, true, false);
+        touch(840, 1200, false, false);
+        touch(300, 1200, false, false);
+        picture("swipe_edge");
+        touch(300, 1200, false, true);
+        settle();
         swipe(200, 1200, 500, 5);
         swipe(200, 1200, 500, 5);
         check(shows(R_string_palette_hint), "and back to the editor");
