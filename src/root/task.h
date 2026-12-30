@@ -26,6 +26,7 @@ struct task_status {
         bool busy;
         bool ready; /* everything was checked */
         enum access access;
+        bool one_ui; /* a Samsung: from the system, or found with the access */
         int android_sdk; /* only with ACCESS_SHELL */
         bool no_access; /* the last task found neither root nor Shizuku */
         bool failed; /* message is an error */
@@ -38,6 +39,9 @@ struct task_status {
 /* fn is called from the worker whenever the state changes; NULL turns it off */
 void task_set_listener(void (*fn)(void *), void *arg);
 void task_get_status(struct task_status *);
+
+/* for who can tell that it is One UI without any access */
+void task_set_one_ui(bool);
 
 /* for the next tasks */
 void task_set_access_mode(enum access_mode);

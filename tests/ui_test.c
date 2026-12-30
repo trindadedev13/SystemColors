@@ -235,6 +235,55 @@ static void test_editor(void)
               "a tap outside cancels");
 }
 
+/* the color drawn there, 0xRRGGBB */
+static uint32_t pixel(const char *picture_name, float x, float y)
+{
+        char path[512];
+        unsigned char c[3] = { 0 };
+        int w = 0, h = 0;
+        FILE *f;
+
+        snprintf(path, sizeof path, "%s/%s.ppm", out_dir, picture_name);
+        f = fopen(path, "rb");
+        if (!f)
+                return 0;
+        if (fscanf(f, "P6 %d %d 255", &w, &h) != 2 || fgetc(f) == EOF ||
+            fseek(f, ((long)y * w + (long)x) * 3, SEEK_CUR) != 0 ||
+            fread(c, 1, 3, f) != 3)
+                w = 0;
+        fclose(f);
+        return w ? (uint32_t)(c[0] << 16 | c[1] << 8 | c[2]) : 0;
+}
+
+static void test_panel(void)
+{
+        float x, y;
+        uint32_t seed = editor_theme()->seed;
+
+        check(!shows(R_string_panel_title), "no panel out of One UI");
+        status.one_ui = true;
+        editor_set_seed(0x2196F3);
+        editor_set_color(1, 0xFFAA33);
+        check(shows(R_string_panel_title), "One UI has the panel");
+        drag(540, 1400, 700);
+        picture("panel");
+        /* the edge of the circle of the Wi-Fi, left of its name */
+        check(find_text(R_string_panel_connected, &x, &y), "its Wi-Fi");
+        x = screen.width / 2 - vulkui_dp(ui, 132) +
+            vulkui_dp(ui, 264) * 85 / 923;
+        check(pixel("panel", x, y - vulkui_dp(ui, 8)) == 0xFFAA33,
+              "with the new color");
+        status.access = ACCESS_SHELL;
+        drag(540, 500, 2200);
+        picture("panel_shizuku"); /* says that it needs root */
+        status.access = ACCESS_ROOT;
+        editor_reset_all();
+        picture("panel_top");
+        editor_set_seed(seed);
+        status.one_ui = false;
+        settle();
+}
+
 static void test_themes(void)
 {
         tap_text(R_string_save_theme);
@@ -555,6 +604,7 @@ int main(int argc, char **argv)
         test_editor();
         test_themes();
         test_styles();
+        test_panel();
         test_settings(dir);
         vulkui_surface_changed(ui, 0, 0);
         picture("after_resize");

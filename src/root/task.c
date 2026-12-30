@@ -38,6 +38,13 @@ void task_set_access_mode(enum access_mode mode)
         pthread_mutex_unlock(&lock);
 }
 
+void task_set_one_ui(bool one_ui)
+{
+        pthread_mutex_lock(&lock);
+        status.one_ui = one_ui;
+        pthread_mutex_unlock(&lock);
+}
+
 void task_get_status(struct task_status *s)
 {
         pthread_mutex_lock(&lock);
@@ -132,7 +139,7 @@ static void *work(void *arg)
         int sdk = 0;
         enum access access = access_open(job->mode, show_progress, &m);
 
-        if (access == ACCESS_ROOT)
+        if (access != ACCESS_NONE)
                 one_ui = overlay_is_one_ui();
         if (access == ACCESS_ROOT)
                 ok = one_ui ? run_as_root(job, &m) :
@@ -141,7 +148,7 @@ static void *work(void *arg)
                 ok = run_as_shell(job, &m);
 
         open = access != ACCESS_NONE && shell_is_open();
-        if (open && one_ui) {
+        if (open && one_ui && access == ACCESS_ROOT) {
                 has_backup = overlay_has_backup();
                 has_original = overlay_read_original(original);
         } else if (open) {
@@ -155,6 +162,7 @@ static void *work(void *arg)
                        (ok || (status.ready && status.access == access));
         status.access = open ? access : ACCESS_NONE;
         if (open) {
+                status.one_ui = status.one_ui || one_ui;
                 status.has_backup = has_backup;
                 status.has_original = has_original;
                 status.android_sdk = sdk;

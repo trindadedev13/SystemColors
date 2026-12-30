@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* root_tool TASK...: runs tasks as the app does, in the same process, and
  * prints the message of each one. TASK: check, restore, apply:COLOR,
- * custom, gray:COLOR or style:STYLE:COLOR. use:auto, use:root and use:shizuku
+ * custom, gray:COLOR, style:STYLE:COLOR or is_one_ui. use:auto, use:root and use:shizuku
  * choose the access of the next ones.
  * Without root it uses a fake Shizuku, if FAKE_SHIZUKU is set: "ok", "denied"
  * or "root". */
@@ -99,6 +99,10 @@ int main(int argc, char **argv)
                                                              0 ?
                                                      ACCESS_MODE_SHIZUKU :
                                                      ACCESS_MODE_AUTO);
+                        continue;
+                }
+                if (strcmp(argv[i], "is_one_ui") == 0) {
+                        puts(run(TASK_CHECK, NULL).one_ui ? "yes" : "no");
                         continue;
                 }
                 if (strcmp(argv[i], "check") == 0)

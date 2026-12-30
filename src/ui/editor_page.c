@@ -190,6 +190,12 @@ float editor_page(VulkUI *ui, float x, float y, float w,
         float top = y;
 
         y += seed_card(ui, x, y, w) + vulkui_dp(ui, 12);
+        if (status->one_ui)
+                y += panel_card(ui, x, y, w,
+                                showing ? editor_theme()->colors :
+                                          status->original,
+                                status->access) +
+                     vulkui_dp(ui, 12);
         y += palette_card(ui, x, y, w, status);
         return y - top;
 }

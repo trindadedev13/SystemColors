@@ -17,6 +17,10 @@ got=$(FAKE_SHIZUKU=denied "$tool" check); says error_shizuku_denied "denied"
 got=$("$tool" check); says status_ready_shizuku "allowed"
 got=$("$tool" restore); says error_no_backup "restore without backup"
 
+got=$("$tool" is_one_ui); says no "another Android"
+got=$(FAKE_ONE_UI=80500 "$tool" is_one_ui); says yes "One UI, found with Shizuku"
+got=$(FAKE_ONE_UI=80500 env -u FAKE_NO_ROOT "$tool" is_one_ui); says yes "One UI, found with root"
+
 # choosing one of them
 got=$("$tool" use:root check); says error_root_denied "only root"
 got=$(env -u FAKE_SHIZUKU "$tool" use:shizuku check); says error_shizuku_not_running "only Shizuku"
