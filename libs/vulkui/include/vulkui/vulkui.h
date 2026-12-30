@@ -240,7 +240,12 @@ const VulkUITheme *vulkui_theme(const VulkUI *);
 
 /* ---- layout ---- */
 
+/* In whole pixels, as Compose does to the sizes of a layout: what is placed
+ * with it has sharp edges and the same pixels as there. Less than one pixel
+ * stays as it is. */
 float vulkui_dp(const VulkUI *, float dp);
+/* with a fraction, for what is only drawn: strokes and corners */
+float vulkui_dp_exact(const VulkUI *, float dp);
 
 VulkUIRect vulkui_inset(VulkUIRect, float by);
 /* splits r into n equal parts, side by side, and returns part i */

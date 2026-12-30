@@ -379,8 +379,8 @@ static Pen choose_pen(const VulkUI *ui, VulkUIFont f, bool bold)
         int weight = bold ? s->bold_weight : s->weight;
         Pen pen = { .face = FACE_REGULAR };
 
-        pen.size = vulkui_dp(ui, s->size);
-        pen.spacing = vulkui_dp(ui, s->spacing);
+        pen.size = vulkui_dp_exact(ui, s->size);
+        pen.spacing = vulkui_dp_exact(ui, s->spacing);
         if (weight >= 600 && t->faces[FACE_BOLD])
                 pen.face = FACE_BOLD;
         else if (weight >= 500 && t->faces[FACE_MEDIUM])
@@ -573,28 +573,40 @@ void vulkui_text_n(VulkUI *ui, VulkUIFont f, float x, float y,
 
 float vulkui_text_size(const VulkUI *ui, VulkUIFont f)
 {
-        return vulkui_dp(ui, ui->text->styles[f].size);
+        return vulkui_dp_exact(ui, ui->text->styles[f].size);
+}
+
+/* the pixels that something needs; the floats are never exact */
+static float whole(float size)
+{
+        return ceilf(size - 0.01f);
 }
 
 float vulkui_line_height(const VulkUI *ui, VulkUIFont f)
 {
-        return vulkui_dp(ui, ui->text->styles[f].line_height);
+        return whole(vulkui_dp_exact(ui, ui->text->styles[f].line_height));
 }
 
-float vulkui_baseline(const VulkUI *ui, VulkUIFont f)
+/* The same rounding as Android (FontMetricsInt and LineHeightStyleSpan), so
+ * that a text is in the same pixels as there. */
+float vulkui_baseline(const VulkUI *ui, VulkUIFont f, float y, float height)
 {
-        return vulkui_text_size(ui, f) *
-               (ui->text->ascent - ui->text->descent) / 2;
+        float size = vulkui_text_size(ui, f), line = vulkui_line_height(ui, f);
+        float ascent = roundf(ui->text->ascent * size);
+        float descent = roundf(ui->text->descent * size);
+
+        y = floorf(y + (height - line) / 2 + 0.5f);
+        return y + line - descent - ceilf((line - ascent - descent) / 2);
 }
 
 float vulkui_text_width(const VulkUI *ui, VulkUIFont f, const char *s)
 {
-        return vulkui_width_n(ui, f, s, strlen(s), false);
+        return whole(vulkui_width_n(ui, f, s, strlen(s), false));
 }
 
 float vulkui_bold_width(const VulkUI *ui, VulkUIFont f, const char *s)
 {
-        return vulkui_width_n(ui, f, s, strlen(s), true);
+        return whole(vulkui_width_n(ui, f, s, strlen(s), true));
 }
 
 void vulkui_text(VulkUI *ui, VulkUIFont f, float x, float y, VulkUIColor color,
@@ -642,9 +654,10 @@ void vulkui_text_fit(VulkUI *ui, VulkUIFont f, float x, float y,
 void vulkui_text_center(VulkUI *ui, VulkUIFont f, VulkUIRect r,
                         VulkUIColor color, const char *s, bool bold)
 {
-        vulkui_text(ui, f,
-                    r.x + (r.w - vulkui_width_n(ui, f, s, strlen(s), bold)) / 2,
-                    r.y + r.h / 2 + vulkui_baseline(ui, f), color, s, bold);
+        float w = whole(vulkui_width_n(ui, f, s, strlen(s), bold));
+
+        vulkui_text(ui, f, floorf(r.x + (r.w - w) / 2 + 0.5f),
+                    vulkui_baseline(ui, f, r.y, r.h), color, s, bold);
 }
 
 static float aligned(const VulkUI *ui, VulkUIFont f, VulkUIRect r,
@@ -654,8 +667,8 @@ static float aligned(const VulkUI *ui, VulkUIFont f, VulkUIRect r,
 
         if (align == VULKUI_LEFT)
                 return r.x;
-        rest = fmaxf(0, r.w - vulkui_width_n(ui, f, s, n, bold));
-        return r.x + (align == VULKUI_CENTER ? rest / 2 : rest);
+        rest = fmaxf(0, r.w - whole(vulkui_width_n(ui, f, s, n, bold)));
+        return floorf(r.x + (align == VULKUI_CENTER ? rest / 2 : rest) + 0.5f);
 }
 
 void vulkui_label(VulkUI *ui, VulkUIFont f, VulkUIRect r, VulkUIAlign align,
@@ -664,7 +677,7 @@ void vulkui_label(VulkUI *ui, VulkUIFont f, VulkUIRect r, VulkUIAlign align,
         size_t n = strlen(s);
 
         fit_n(ui, f, aligned(ui, f, r, align, s, n, bold),
-              r.y + r.h / 2 + vulkui_baseline(ui, f), r.w, color, s, n, bold);
+              vulkui_baseline(ui, f, r.y, r.h), r.w, color, s, n, bold);
 }
 
 /* ---- paragraphs ---- */
@@ -690,7 +703,7 @@ static size_t line_length(const VulkUI *ui, VulkUIFont f, float width,
                 last = g;
                 if (*here == ' ')
                         space = (size_t)(here - s);
-                else if (here > s && w > width + 0.5f)
+                else if (here > s && w > width + 0.02f)
                         /* no space: cut the word */
                         return space ? space : (size_t)(here - s);
         }
@@ -725,8 +738,7 @@ float vulkui_lines(VulkUI *ui, VulkUIFont f, VulkUIRect r, VulkUIAlign align,
                 if (i == max && *s) /* the last one has all the rest */
                         n = strcspn(start, "\n");
                 fit_n(ui, f, aligned(ui, f, line, align, start, n, bold),
-                      y + h / 2 + vulkui_baseline(ui, f), r.w, color, start, n,
-                      bold);
+                      vulkui_baseline(ui, f, y, h), r.w, color, start, n, bold);
                 y += h;
                 if (i == max)
                         break;

@@ -4,19 +4,26 @@
 
 #include "m3.h"
 
+/* Android's dialogs are never wider than this, whatever the screen is */
+static float widest(const VulkUI *ui)
+{
+        const VulkUIFrame *f = &ui->frame;
+        bool phone = fminf(f->width, f->height) < vulkui_dp(ui, 600);
+
+        return fminf(vulkui_dp(ui, phone ? 320 : 560), f->width) -
+               vulkui_dp(ui, 48);
+}
+
 M3Answer m3_alert(VulkUI *ui, VulkUIID id, const M3Alert *o)
 {
         const VulkUITheme *t = &ui->theme;
         float space = vulkui_dp(ui, 16), icon = vulkui_dp(ui, 24);
-        float button = m3_button_height(ui, M3_SMALL), width = 0, buttons = 0;
-        float wide =
-                fminf(vulkui_dp(ui, 560), ui->frame.width - vulkui_dp(ui, 48)) -
-                vulkui_dp(ui, 48);
-        float title = 0, text = 0, height, x, y;
+        float button = vulkui_dp(ui, 48), width = 0, confirm = 0, dismiss = 0;
+        float gap = vulkui_dp(ui, 8), title = 0, text = 0, height, x, y;
         VulkUIAlign align = o->icon ? VULKUI_CENTER : VULKUI_LEFT;
-        const M3Button look = { .style = M3_TEXT };
         M3Answer answer = M3_WAITING;
         VulkUIRect r, line;
+        bool stacked;
 
         /* as wide as what is in it */
         if (o->title)
@@ -25,12 +32,15 @@ M3Answer m3_alert(VulkUI *ui, VulkUIID id, const M3Alert *o)
                 width = fmaxf(width, vulkui_text_width(ui, VULKUI_BODY_MEDIUM,
                                                        o->text));
         if (o->confirm)
-                buttons += m3_button_width(ui, o->confirm, &look);
+                confirm = m3_text_button_width(ui, o->confirm);
         if (o->dismiss)
-                buttons += m3_button_width(ui, o->dismiss, &look) +
-                           vulkui_dp(ui, 8);
-        width = vulkui_clamp(fmaxf(width, buttons) + 1, vulkui_dp(ui, 280 - 48),
-                             wide);
+                dismiss = m3_text_button_width(ui, o->dismiss);
+        if (o->confirm && o->dismiss)
+                dismiss += gap;
+        width = vulkui_clamp(fmaxf(width, confirm + dismiss),
+                             vulkui_dp(ui, 280 - 48), widest(ui));
+        /* the buttons go one over the other when they don't fit */
+        stacked = o->confirm && o->dismiss && confirm + dismiss > width;
         if (o->title)
                 title = vulkui_lines_height(ui, VULKUI_HEADLINE_SMALL, width,
                                             o->title, false, 0);
@@ -39,8 +49,10 @@ M3Answer m3_alert(VulkUI *ui, VulkUIID id, const M3Alert *o)
                                            o->text, false, 0);
         height = (o->icon ? icon + space : 0) +
                  (title > 0 ? title + space : 0) +
-                 (text > 0 ? text + vulkui_dp(ui, 24) : 0) + button;
-        if (!vulkui_modal_begin(ui, id, VULKUI_DIALOG, width, height, &r))
+                 (text > 0 ? text + vulkui_dp(ui, 24) : 0) +
+                 (stacked ? 2 * button : button);
+        if (!vulkui_panel_begin(ui, id, VULKUI_DIALOG, 0, 24, width, height,
+                                &r))
                 return M3_DISMISSED;
 
         line = r;
@@ -61,10 +73,14 @@ M3Answer m3_alert(VulkUI *ui, VulkUIID id, const M3Alert *o)
                              t->on_surface_variant, o->text, false, 0);
         x = r.x + r.w;
         y = r.y + height - button / 2;
-        if (o->confirm && m3_text_button(ui, vulkui_sub_id(id, 1), &x, y,
-                                         o->confirm, t->primary))
+        if (o->confirm &&
+            m3_text_button(ui, vulkui_sub_id(id, 1), &x,
+                           stacked ? y - button : y, o->confirm, t->primary))
                 answer = M3_CONFIRMED;
-        x -= vulkui_dp(ui, 8);
+        if (stacked)
+                x = r.x + r.w;
+        else if (o->confirm)
+                x -= gap;
         if (o->dismiss && m3_text_button(ui, vulkui_sub_id(id, 2), &x, y,
                                          o->dismiss, t->primary))
                 answer = M3_DISMISSED;

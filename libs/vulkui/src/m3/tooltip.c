@@ -80,7 +80,8 @@ bool m3_rich_tooltip(VulkUI *ui, VulkUIID id, VulkUIRect anchor,
                                  2 * pad);
         text = vulkui_lines_height(ui, VULKUI_BODY_MEDIUM, w, o->text, false,
                                    0);
-        h = text + vulkui_dp(ui, (o->title ? 36 : 16) + (o->action ? 52 : 12));
+        h = text + vulkui_dp(ui, o->title ? 36 : 16) +
+            vulkui_dp(ui, o->action ? 52 : 12);
         what.panel = m3_next_to(ui, anchor, w + 2 * pad, h, vulkui_dp(ui, 4));
         what.pivot_x = anchor.x + anchor.w / 2;
         what.pivot_y = what.panel.y < anchor.y ? what.panel.y + h :
@@ -106,8 +107,7 @@ bool m3_rich_tooltip(VulkUI *ui, VulkUIID id, VulkUIRect anchor,
                      t->on_surface_variant, o->text, false, 0);
         if (o->action) {
                 x = what.panel.x + vulkui_dp(ui, 8) +
-                    m3_button_width(ui, o->action,
-                                    &(M3Button){ .style = M3_TEXT });
+                    m3_text_button_width(ui, o->action);
                 clicked = m3_text_button(ui, vulkui_sub_id(id, 1), &x,
                                          what.panel.y + h - vulkui_dp(ui, 28),
                                          o->action, t->primary);

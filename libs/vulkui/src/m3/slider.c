@@ -18,6 +18,7 @@ typedef struct Track {
         VulkUIRect r; /* of the track */
         bool vertical;
         float length, corner;
+        float before, after; /* handles, at the start and at the end */
         VulkUIColor active, inactive;
 } Track;
 
@@ -42,6 +43,11 @@ static float corner_of(float thickness)
         if (thickness <= 24)
                 return 8;
         return thickness <= 40 ? 12 : thickness <= 56 ? 16 : 28;
+}
+
+static float handle_width(const VulkUI *ui, bool held)
+{
+        return vulkui_dp(ui, held ? HANDLE / 2.f : HANDLE);
 }
 
 static VulkUIRect along(const Track *t, float from, float to)
@@ -79,7 +85,7 @@ static void dot(const Track *t, float at, VulkUIColor color)
         VulkUIRect r = along(t, at, at);
 
         vulkui_draw_circle(t->ui, r.x + r.w / 2, r.y + r.h / 2,
-                           vulkui_dp(t->ui, 2), color);
+                           vulkui_dp_exact(t->ui, 2), color);
 }
 
 /* where a value is; with steps the first and the last one are at the ends, and
@@ -104,15 +110,15 @@ static void draw_track(const Track *t, float a, float b, const M3Slider *o,
                        bool first, bool centered)
 {
         VulkUI *ui = t->ui;
-        float gap = vulkui_dp(ui, HANDLE / 2.f + GAP), at = b;
-        float left = gap, right = gap;
-        float in = vulkui_dp(ui, INSIDE), middle = t->length / 2;
+        float space = vulkui_dp_exact(ui, GAP);
+        float left = t->before / 2 + space, right = t->after / 2 + space;
+        float in = vulkui_dp_exact(ui, INSIDE), middle = t->length / 2;
         float limit = o->steps > 0 ? t->corner : 0, start, end;
         int i;
 
         if (centered) {
-                left = b > middle ? vulkui_dp(ui, GAP) : gap;
-                right = b < middle ? vulkui_dp(ui, GAP) : gap;
+                left = b > middle ? space : left;
+                right = b < middle ? space : right;
         }
 
         /* the inactive parts */
@@ -143,8 +149,8 @@ static void draw_track(const Track *t, float a, float b, const M3Slider *o,
 
                 if (i == o->steps + 1 || (i == 0 && (first || centered)))
                         continue; /* already there */
-                if (fabsf(x - at) <= gap || (first && fabsf(x - a) <= gap) ||
-                    (centered && fabsf(x - middle) <= gap))
+                if (fabsf(x - b) <= right || (first && fabsf(x - a) <= left) ||
+                    (centered && fabsf(x - middle) <= left))
                         continue;
                 dot(t, x, x >= start && x <= end ? t->inactive : t->active);
         }
@@ -153,12 +159,21 @@ static void draw_track(const Track *t, float a, float b, const M3Slider *o,
 static void draw_handle(const Track *t, float at, const M3Slider *o, bool held)
 {
         VulkUI *ui = t->ui;
-        float thin = vulkui_dp(ui, held ? HANDLE / 2.f : HANDLE);
+        float thin = handle_width(ui, held);
         float length = vulkui_dp(ui, handle_length(o));
-        VulkUIRect r = along(t, at, at);
+        VulkUIRect r = along(t, floorf(at + 0.5f), floorf(at + 0.5f));
 
-        r = vulkui_middle(r, t->vertical ? length : thin,
-                          t->vertical ? thin : length);
+        if (t->vertical) {
+                r.x += floorf((r.w - length) / 2);
+                r.y -= floorf(thin / 2);
+                r.w = length;
+                r.h = thin;
+        } else {
+                r.x -= floorf(thin / 2);
+                r.y += floorf((r.h - length) / 2);
+                r.w = thin;
+                r.h = length;
+        }
         vulkui_draw_rect(ui, r, thin / 2,
                          o->disabled ? vulkui_faded(ui->theme.on_surface,
                                                     M3_DISABLED) :
@@ -169,19 +184,34 @@ static void draw_handle(const Track *t, float at, const M3Slider *o, bool held)
                           o->label);
 }
 
-static Track track_of(VulkUI *ui, VulkUIRect r, const M3Slider *o)
+/* The space that the handles leave: they get thinner while they are held. */
+static Track track_of(VulkUI *ui, VulkUIRect r, const M3Slider *o, bool first,
+                      bool last)
 {
         const VulkUITheme *c = &ui->theme;
-        float half = vulkui_dp(ui, HANDLE / 2.f);
+        float before = handle_width(ui, first), after = handle_width(ui, last);
+        float less = floorf((before + after) / 2);
         float thickness = vulkui_dp(ui, thickness_of(o));
-        Track t = { .ui = ui,
+        Track t = { .before = before,
+                    .after = after,
+                    .ui = ui,
                     .vertical = o->vertical,
-                    .corner = vulkui_dp(ui, corner_of(thickness_of(o))),
+                    .corner = vulkui_dp_exact(ui, corner_of(thickness_of(o))),
                     .active = c->primary,
                     .inactive = c->secondary_container };
 
-        t.r = vulkui_middle(r, o->vertical ? thickness : r.w - 2 * half,
-                            o->vertical ? r.h - 2 * half : thickness);
+        t.r = r;
+        if (o->vertical) {
+                t.r.x += floorf((r.w - thickness) / 2);
+                t.r.y += floorf(before / 2);
+                t.r.w = thickness;
+                t.r.h -= less;
+        } else {
+                t.r.x += floorf(before / 2);
+                t.r.y += floorf((r.h - thickness) / 2);
+                t.r.w -= less;
+                t.r.h = thickness;
+        }
         t.length = o->vertical ? t.r.h : t.r.w;
         if (o->disabled) {
                 t.active = vulkui_faded(c->on_surface, M3_DISABLED);
@@ -194,12 +224,12 @@ bool m3_slider(VulkUI *ui, VulkUIID id, VulkUIRect r, float *value,
                const M3Slider *o)
 {
         float tx, ty, at;
-        bool changed = false;
+        bool changed = false, held;
         Track t;
 
         o = o ? o : &plain;
         r = m3_natural(r, m3_slider_height(ui, o), m3_slider_height(ui, o));
-        t = track_of(ui, r, o);
+        t = track_of(ui, r, o, false, false);
         if (!o->disabled &&
             vulkui_dragged(ui, id,
                            o->vertical ?
@@ -211,9 +241,11 @@ bool m3_slider(VulkUI *ui, VulkUIID id, VulkUIRect r, float *value,
                 changed = to != *value;
                 *value = to;
         }
+        held = vulkui_is_held(ui, id) && !o->disabled;
+        t = track_of(ui, r, o, held, held);
         at = place(&t, vulkui_clamp(*value, 0, 1), o->steps);
         draw_track(&t, 0, at, o, false, o->centered);
-        draw_handle(&t, at, o, vulkui_is_held(ui, id));
+        draw_handle(&t, at, o, held);
         return changed;
 }
 
@@ -228,7 +260,7 @@ bool m3_range_slider(VulkUI *ui, VulkUIID id, VulkUIRect r, float *start,
 
         look.vertical = look.centered = false;
         r = m3_natural(r, 0, m3_slider_height(ui, &look));
-        t = track_of(ui, r, &look);
+        t = track_of(ui, r, &look, false, false);
         if (!look.disabled &&
             vulkui_dragged(ui, id, (VulkUIRect){ t.r.x, r.y, t.r.w, r.h }, &tx,
                            &ty)) {
@@ -244,9 +276,10 @@ bool m3_range_slider(VulkUI *ui, VulkUIID id, VulkUIRect r, float *start,
                 changed = to != (second ? *end : *start);
                 *(second ? end : start) = to;
         }
+        held = vulkui_is_held(ui, id) && !look.disabled;
+        t = track_of(ui, r, &look, held && !second, held && second);
         a = place(&t, vulkui_clamp(*start, 0, 1), look.steps);
         b = place(&t, vulkui_clamp(*end, 0, 1), look.steps);
-        held = vulkui_is_held(ui, id);
         draw_track(&t, a, b, &look, true, false);
         draw_handle(&t, a, &look, held && !second);
         draw_handle(&t, b, &look, held && second);

@@ -201,7 +201,7 @@ bool m3_field(VulkUI *ui, VulkUIID id, VulkUIRect r, char *text, size_t size,
         expanded = o->label && empty && !focused;
         up = vulkui_spring(ui, id, PART_LABEL, expanded ? 0 : 1,
                            VULKUI_SPRING_FAST);
-        thick = m3_size(ui, id, PART_SIZE, vulkui_dp(ui, focused ? 2 : 1),
+        thick = m3_size(ui, id, PART_SIZE, vulkui_border(ui, focused ? 2 : 1),
                         VULKUI_SPRING_FAST);
 
         if (o->outlined) {
@@ -215,10 +215,7 @@ bool m3_field(VulkUI *ui, VulkUIID id, VulkUIRect r, char *text, size_t size,
                 VulkUIRect bottom = { r.x, r.y + r.h - thick, r.w, thick };
 
                 radii[0] = radii[1] = vulkui_dp(ui, 4);
-                vulkui_draw_corners(ui, r, radii,
-                                    o->disabled ?
-                                            vulkui_faded(t->on_surface, 0.04f) :
-                                            t->surface_container_highest);
+                vulkui_draw_corners(ui, r, radii, t->surface_container_highest);
                 vulkui_draw_rect(ui, bottom, 0, c.line);
         }
 

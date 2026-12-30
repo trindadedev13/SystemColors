@@ -92,8 +92,8 @@ bool m3_tristate_checkbox(VulkUI *ui, VulkUIID id, VulkUIRect r, M3Check state,
                           const M3Toggle *o)
 {
         const VulkUITheme *t = &ui->theme;
-        float size = vulkui_dp(ui, 20), line = floorf(vulkui_dp(ui, 2));
-        float radius = vulkui_dp(ui, 2), on, check, flat;
+        float size = vulkui_dp(ui, 20), line = floorf(vulkui_dp_exact(ui, 2));
+        float radius = vulkui_dp_exact(ui, 2), on, check, flat;
         VulkUIColor box = t->primary, border = t->on_surface_variant;
         VulkUIColor mark = t->on_primary;
         VulkUIRect b;
@@ -150,14 +150,16 @@ bool m3_radio_button(VulkUI *ui, VulkUIID id, VulkUIRect r, bool on,
 {
         const VulkUITheme *t = &ui->theme;
         VulkUIColor color;
-        float x, y, dot, line = vulkui_dp(ui, 2);
+        VulkUIRect b;
+        float x, y, dot, line = vulkui_dp_exact(ui, 2);
         bool clicked;
 
         o = o ? o : &plain;
         r = m3_natural(r, vulkui_dp(ui, 48), vulkui_dp(ui, 48));
         clicked = toggled(ui, id, r, o);
-        x = r.x + r.w / 2;
-        y = r.y + r.h / 2;
+        b = vulkui_middle(r, vulkui_dp(ui, 20), vulkui_dp(ui, 20));
+        x = b.x + b.w / 2;
+        y = b.y + b.h / 2;
         if (o->disabled) {
                 color = vulkui_faded(t->on_surface, M3_DISABLED);
         } else {
@@ -168,8 +170,8 @@ bool m3_radio_button(VulkUI *ui, VulkUIID id, VulkUIRect r, bool on,
                 vulkui_draw_state_circle(ui, id, x, y, vulkui_dp(ui, 20),
                                          on ? t->primary : t->on_surface);
         }
-        vulkui_draw_ring(ui, x, y, vulkui_dp(ui, 10), line, color);
-        dot = m3_size(ui, id, PART_SIZE, on ? vulkui_dp(ui, 6) : 0,
+        vulkui_draw_ring(ui, x, y, vulkui_dp_exact(ui, 10), line, color);
+        dot = m3_size(ui, id, PART_SIZE, on ? vulkui_dp_exact(ui, 6) : 0,
                       VULKUI_SPRING_FAST);
         if (dot > line / 2)
                 vulkui_draw_circle(ui, x, y, dot - line / 2, color);
@@ -226,21 +228,23 @@ bool m3_switch(VulkUI *ui, VulkUIID id, VulkUIRect r, bool *on,
         /* where the thumb goes, and how big it is there */
         size = held ? 28 : *on || o->icon || o->off_icon ? 24 : 16;
         x = held ? (*on ? 22 : 2) : *on ? 24 : (32 - size) / 2;
-        size = vulkui_dp(ui, size);
-        x = vulkui_dp(ui, x);
+        size = vulkui_dp_exact(ui, size);
+        x = vulkui_dp_exact(ui, x);
         if (held) { /* at once */
                 vulkui_spring_put(ui, id, PART_SIZE, size, 0);
                 vulkui_spring_put(ui, id, PART_X, x, 0);
         }
-        size = m3_size(ui, id, PART_SIZE, size, VULKUI_SPRING_FAST);
-        x = track.x + vulkui_spring(ui, id, PART_X, x, VULKUI_SPRING_FAST) +
+        /* whole pixels, always rounded down */
+        size = floorf(m3_size(ui, id, PART_SIZE, size, VULKUI_SPRING_FAST));
+        x = track.x +
+            floorf(vulkui_spring(ui, id, PART_X, x, VULKUI_SPRING_FAST)) +
             size / 2;
-        y = track.y + track.h / 2;
+        y = track.y + floorf((track.h - size) / 2 + 0.5f) + size / 2;
 
         vulkui_draw_rect(ui, track, track.h / 2, l.track);
         if (l.border)
-                vulkui_draw_outline(ui, track, track.h / 2, vulkui_dp(ui, 2),
-                                    l.border);
+                vulkui_draw_outline(ui, track, track.h / 2,
+                                    vulkui_border(ui, 2), l.border);
         vulkui_draw_circle(ui, x, y, size / 2, l.thumb);
         if (!o->disabled)
                 vulkui_draw_state_circle(ui, id, x, y, vulkui_dp(ui, 20),

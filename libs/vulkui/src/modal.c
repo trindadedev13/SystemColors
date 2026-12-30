@@ -6,15 +6,16 @@
 
 #define MODAL_RADIUS 28
 #define SCRIM 0.32f
+#define DIM 0.6f /* what Android does behind a dialog */
 #define HANDLE 48 /* dp: the space of the handle of a sheet */
 
 /* where the contents and the panel go */
-static VulkUIRect layout(VulkUI *ui, VulkUIID id, VulkUIModal kind, float pad,
-                         float max_width, float height, VulkUIRect *content)
+static VulkUIRect layout(VulkUI *ui, VulkUIID id, VulkUIModal kind,
+                         float margin, float pad, float max_width, float height,
+                         VulkUIRect *content)
 {
         const VulkUIFrame *f = &ui->frame;
         bool sheet = kind == VULKUI_SHEET;
-        float margin = vulkui_dp(ui, sheet ? 0 : 24);
         float wide = f->width - margin * 2;
         /* a dialog is never wider than 560 dp, nor a sheet than 640 */
         float w = fminf(wide, fminf(max_width + 2 * pad,
@@ -23,7 +24,7 @@ static VulkUIRect layout(VulkUI *ui, VulkUIID id, VulkUIModal kind, float pad,
                                       fmaxf(f->inset_bottom, f->inset_keyboard),
                                       VULKUI_SPRING_FLAT);
         float top = f->inset_top, bottom = f->height - covered;
-        VulkUIRect panel = { (f->width - w) / 2, 0, w, 0 };
+        VulkUIRect panel = { floorf((f->width - w) / 2 + 0.5f), 0, w, 0 };
 
         content->x = panel.x + pad;
         content->w = w - 2 * pad;
@@ -39,7 +40,8 @@ static VulkUIRect layout(VulkUI *ui, VulkUIID id, VulkUIModal kind, float pad,
                 panel.h = f->height - panel.y + vulkui_dp(ui, 60);
         } else {
                 content->y =
-                        fmaxf(top + (bottom - top - height) / 2, top + pad);
+                        fmaxf(floorf(top + (bottom - top - height) / 2 + 0.5f),
+                              top + pad);
                 panel.y = content->y - pad;
                 panel.h = height + 2 * pad;
         }
@@ -81,22 +83,26 @@ static float drag_sheet(VulkUI *ui, VulkUIID id, VulkUIRect panel, bool *out)
 bool vulkui_modal_begin(VulkUI *ui, VulkUIID id, VulkUIModal kind,
                         float max_width, float height, VulkUIRect *content)
 {
-        return vulkui_panel_begin(ui, id, kind, kind == VULKUI_SHEET ? 16 : 24,
+        bool sheet = kind == VULKUI_SHEET;
+
+        return vulkui_panel_begin(ui, id, kind, sheet ? 0 : 24, sheet ? 16 : 24,
                                   max_width, height, content);
 }
 
-bool vulkui_panel_begin(VulkUI *ui, VulkUIID id, VulkUIModal kind, float pad,
-                        float max_width, float height, VulkUIRect *content)
+bool vulkui_panel_begin(VulkUI *ui, VulkUIID id, VulkUIModal kind, float margin,
+                        float pad, float max_width, float height,
+                        VulkUIRect *content)
 {
         bool sheet = kind == VULKUI_SHEET, thrown = false, outside;
-        VulkUIRect panel = layout(ui, id, kind, vulkui_dp(ui, pad), max_width,
-                                  height, content);
+        VulkUIRect panel = layout(ui, id, kind, vulkui_dp(ui, margin),
+                                  vulkui_dp(ui, pad), max_width, height,
+                                  content);
         VulkUILayer what = {
                 .id = id,
                 .entrance = sheet ? ENTER_FROM_BOTTOM : ENTER_DIALOG,
                 .level = LEVEL_MODAL,
                 .modal = true,
-                .scrim = SCRIM,
+                .scrim = sheet ? SCRIM : DIM,
                 .panel = panel,
                 .pivot_x = panel.x + panel.w / 2,
                 .pivot_y = panel.y + panel.h / 2,

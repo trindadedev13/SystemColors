@@ -34,14 +34,14 @@ M3Answer m3_snackbar(VulkUI *ui, VulkUIID id, VulkUIRect area, const char *text,
         if (o->close)
                 end = vulkui_dp(ui, 48);
         if (o->action)
-                end += m3_button_width(ui, o->action,
-                                       &(M3Button){ .style = M3_TEXT }) -
+                end += m3_text_button_width(ui, o->action) -
                        (o->close ? 0 : vulkui_dp(ui, 8));
         in.x = what.panel.x + pad;
         in.w = what.panel.w - pad - end;
         in.h = vulkui_lines_height(ui, VULKUI_BODY_MEDIUM, in.w, text, false,
                                    0);
-        what.panel.h = fmaxf(vulkui_dp(ui, 48), in.h + vulkui_dp(ui, 28));
+        what.panel.h = fmaxf(vulkui_dp(ui, 48),
+                             in.h + floorf(vulkui_dp_exact(ui, 28)));
         what.panel.y = area.y + area.h - edge - what.panel.h;
         in.y = what.panel.y + (what.panel.h - in.h) / 2;
         what.pivot_x = what.panel.x + what.panel.w / 2;

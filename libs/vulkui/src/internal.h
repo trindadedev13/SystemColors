@@ -372,8 +372,9 @@ void vulkui_layers_free(VulkUI *);
 /* ---- modal.c ---- */
 
 /* vulkui_modal_begin() with other margins around the contents, in dp */
-bool vulkui_panel_begin(VulkUI *, VulkUIID, VulkUIModal, float pad,
-                        float max_width, float height, VulkUIRect *content);
+bool vulkui_panel_begin(VulkUI *, VulkUIID, VulkUIModal, float margin,
+                        float pad, float max_width, float height,
+                        VulkUIRect *content);
 
 /* ---- spring.c ---- */
 
@@ -432,8 +433,10 @@ void vulkui_text_n(VulkUI *, VulkUIFont, float x, float y, VulkUIColor,
 /* takes one line from *s and returns its length in bytes */
 size_t vulkui_next_line(const VulkUI *, VulkUIFont, float width, const char **s,
                         bool bold);
-/* from the middle of a line to its baseline */
-float vulkui_baseline(const VulkUI *, VulkUIFont);
+/* the thickness of a border: Compose never leaves a part of a pixel in it */
+float vulkui_border(const VulkUI *, float dp);
+/* where the baseline of a line is, when it is in the middle of a space */
+float vulkui_baseline(const VulkUI *, VulkUIFont, float y, float height);
 /* at most this many lines; 0: all of them */
 float vulkui_lines(VulkUI *, VulkUIFont, VulkUIRect, VulkUIAlign, VulkUIColor,
                    const char *, bool bold, int max);

@@ -60,6 +60,8 @@ static void draw_tab(VulkUI *ui, VulkUIRect r, const M3Item *item,
                 at.w -= 2 * pad;
                 if (at.w < content_width(ui, item, o))
                         at = r;
+                at.h = vulkui_line_height(ui, VULKUI_TITLE_SMALL);
+                at.y = r.y + floorf((r.h - at.h) / 2);
                 vulkui_label(ui, VULKUI_TITLE_SMALL, at, VULKUI_CENTER, color,
                              item->label, false);
         }
@@ -101,7 +103,7 @@ int m3_tabs(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3Item *items, int n,
         VulkUIColor active, line = t->outline_variant;
         VulkUIRow row = { 0 };
         VulkUIRect bar = { 0 }, divider;
-        float thick, start = 0, radii[4] = { 0 };
+        float thick, each, start = 0, radius = 0;
         int i, clicked = -1;
 
         o = o ? o : &plain;
@@ -111,16 +113,18 @@ int m3_tabs(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3Item *items, int n,
         divider = r;
         divider.h = fmaxf(1, roundf(vulkui_dp(ui, 1)));
         divider.y = r.y + r.h - divider.h;
+        divider.h = m3_line(ui);
         vulkui_draw_rect(ui, divider, 0, line);
         if (o->scrolls) {
                 row = vulkui_scroll_row_begin(ui, list, r, 0);
                 start = row.x;
                 row.used = vulkui_dp(ui, 52);
         }
+        each = floorf(r.w / (float)(n > 0 ? n : 1));
         for (i = 0; i < n; ++i) {
                 VulkUIID item = m3_item(id, i);
                 float w = content_width(ui, &items[i], o), on;
-                VulkUIRect part = vulkui_split(r, i, n, 0);
+                VulkUIRect part = { r.x + (float)i * each, r.y, each, r.h };
                 VulkUIColor color;
 
                 if (o->scrolls)
@@ -165,7 +169,7 @@ int m3_tabs(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3Item *items, int n,
         }
         if (selected >= 0 && selected < n) {
                 /* relative to the start, not to move while it scrolls */
-                thick = vulkui_dp(ui, o->secondary ? 2 : 3);
+                thick = vulkui_dp(ui, 3);
                 bar.x = vulkui_spring(ui, id, PART_DRAG, bar.x - start,
                                       VULKUI_SPRING);
                 bar.w = m3_size(ui, id, PART_W, bar.w, VULKUI_SPRING);
@@ -176,8 +180,8 @@ int m3_tabs(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3Item *items, int n,
                 bar.y = r.y + r.h - thick;
                 bar.h = thick;
                 if (!o->secondary)
-                        radii[0] = radii[1] = thick;
-                vulkui_draw_corners(ui, bar, radii, t->primary);
+                        radius = thick / 2;
+                vulkui_draw_rect(ui, bar, radius, t->primary);
         }
         if (o->scrolls) {
                 row.used += vulkui_dp(ui, 52);

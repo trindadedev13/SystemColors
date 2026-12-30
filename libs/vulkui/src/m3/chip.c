@@ -80,7 +80,7 @@ static Colors colors(VulkUI *ui, VulkUIID id, const M3Chip *o)
         if (o->elevated && !input)
                 c.surface.container = t->surface_container_low;
         else if (!on)
-                c.surface.border = vulkui_dp(ui, 1);
+                c.surface.border = vulkui_border(ui, 1);
         if (on) {
                 c.surface.container = t->secondary_container;
                 c.surface.content = c.trail = t->on_secondary_container;

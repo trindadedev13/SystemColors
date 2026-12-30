@@ -568,6 +568,14 @@ static void test_text(void)
         float one = vulkui_paragraph_height(ui, VULKUI_FONT_BODY, w + 1,
                                             "word word");
 
+        check(vulkui_dp(ui, 1) == 3 && vulkui_dp(ui, 2) == 6 &&
+                      vulkui_dp_exact(ui, 1) == 2.8125f,
+              "sizes in whole pixels, and exact ones");
+        check(w == floorf(w) && one == floorf(one),
+              "a text takes whole pixels");
+        check(vulkui_paragraph_height(ui, VULKUI_FONT_BODY, w, "word word") ==
+                      one,
+              "a text fits in its own width");
         check(vulkui_paragraph_height(ui, VULKUI_FONT_BODY, w - 1,
                                       "word word") == 2 * one,
               "breaks lines at spaces");

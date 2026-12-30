@@ -65,6 +65,9 @@ VulkUIRect m3_next_to(const VulkUI *, VulkUIRect anchor, float width,
  * to its start */
 bool m3_text_button(VulkUI *, VulkUIID, float *x, float y, const char *label,
                     VulkUIColor);
+float m3_text_button_width(const VulkUI *, const char *label);
+/* the thickness of a divider; its place is made of whole pixels */
+float m3_line(const VulkUI *);
 /* the id of item i */
 VulkUIID m3_item(VulkUIID, int i);
 

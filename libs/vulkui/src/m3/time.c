@@ -28,6 +28,7 @@ static int shown_hour(const M3Time *t, const M3TimePicker *o)
 
 static void draw_colon(VulkUI *ui, VulkUIRect r)
 {
+        r.y -= vulkui_dp(ui, 4);
         vulkui_label(ui, VULKUI_DISPLAY_LARGE, r, VULKUI_CENTER,
                      ui->theme.on_surface, ":", false);
 }
@@ -46,9 +47,9 @@ static bool draw_period(VulkUI *ui, VulkUIID id, VulkUIRect r, M3Time *time,
                 bool on = (time->hour >= 12) == (i == 1);
                 bool held = vulkui_is_held(ui, part);
                 const char *text = i ? o->pm : o->am;
-                M3Surface s = { .container = on ? t->tertiary_container :
+                M3Surface s = { .container = on ? t->primary_container :
                                                   t->surface_container_lowest,
-                                .content = on ? t->on_tertiary_container :
+                                .content = on ? t->on_primary_container :
                                                 t->on_surface_variant };
                 VulkUIRect at = r;
                 float radius;
@@ -236,7 +237,7 @@ static bool draw_clock(VulkUI *ui, VulkUIID id, VulkUIRect r, M3Time *time,
         line[1] = y;
         line[2] = x + (far - knob) * sinf(angle);
         line[3] = y - (far - knob) * cosf(angle);
-        vulkui_draw_line(ui, line, 2, vulkui_dp(ui, 2), t->primary);
+        vulkui_draw_line(ui, line, 2, vulkui_dp_exact(ui, 2), t->primary);
         vulkui_draw_circle(ui, x, y, vulkui_dp(ui, 4), t->primary);
         vulkui_draw_circle(ui, hx, hy, knob, t->primary);
         /* what the hand covers has another color */
@@ -326,7 +327,7 @@ static bool draw_number_field(VulkUI *ui, VulkUIID id, VulkUIRect r, int *value,
                          on ? t->primary_container :
                               t->surface_container_highest);
         if (on)
-                vulkui_draw_outline(ui, r, radius, vulkui_dp(ui, 2),
+                vulkui_draw_outline(ui, r, radius, vulkui_border(ui, 2),
                                     valid ? t->primary : t->error);
         editor.color = on ? t->on_primary_container : t->on_surface;
         w = vulkui_text_width(ui, VULKUI_DISPLAY_MEDIUM, text);
@@ -406,9 +407,10 @@ M3Answer m3_time_dialog(VulkUI *ui, VulkUIID id, M3Time *time,
         VulkUIID kept = vulkui_sub_id(id, 1), picker = vulkui_sub_id(id, 2);
         VulkUIMemory *m = vulkui_remember(ui, kept);
         const VulkUITheme *t = &ui->theme;
-        float size = vulkui_dp(ui, 40), content, h, x, y;
+        float size = vulkui_dp(ui, 40), content, wide, h, x, y;
         M3Answer answer = M3_WAITING;
         VulkUIRect r, at;
+        M3IconButton look = { .content = t->on_surface_variant };
         M3Time now;
         bool input;
 
@@ -430,18 +432,22 @@ M3Answer m3_time_dialog(VulkUI *ui, VulkUIID id, M3Time *time,
         now.minute = m->i[1];
         input = m->i[2] != 0;
         content = vulkui_dp(ui, input ? 111 : 396);
+        wide = o->hours24 ? vulkui_dp(ui, 256) :
+                            2 * vulkui_dp(ui, 96) + vulkui_dp(ui, 24) +
+                                    vulkui_dp(ui, 4) + vulkui_dp(ui, 52);
         /* the title, 20 dp, what is asked, and the buttons */
         h = m3_size(ui, kept, PART_H,
                     vulkui_dp(ui, 16 + 20) + content + vulkui_dp(ui, 48),
                     VULKUI_SPRING_FLAT);
-        if (!vulkui_modal_begin(ui, id, VULKUI_DIALOG, vulkui_dp(ui, 280), h,
-                                &r))
+        if (!vulkui_panel_begin(ui, id, VULKUI_DIALOG, 0, 24, wide, h, &r))
                 return M3_DISMISSED;
         vulkui_push_clip(ui, r);
         at = r;
         at.h = vulkui_line_height(ui, VULKUI_LABEL_MEDIUM);
-        vulkui_label(ui, VULKUI_LABEL_MEDIUM, at, VULKUI_LEFT,
-                     t->on_surface_variant, o->title ? o->title : "Select time",
+        vulkui_label(ui, VULKUI_LABEL_MEDIUM, at, VULKUI_LEFT, t->on_surface,
+                     o->title ? o->title :
+                     input    ? "Enter time" :
+                                "Select time",
                      false);
         at.y += vulkui_dp(ui, 36);
         at.h = content;
@@ -452,12 +458,14 @@ M3Answer m3_time_dialog(VulkUI *ui, VulkUIID id, M3Time *time,
 
         x = r.x + r.w;
         y = r.y + h - vulkui_dp(ui, 24);
-        at.x = r.x - vulkui_dp(ui, 4);
+        at.x = r.x + vulkui_dp(ui, 4);
         at.y = y - size / 2;
         at.w = at.h = size;
         if (m3_icon_button(ui, vulkui_sub_id(id, 3), at,
-                           input ? VULKUI_ICON_SCHEDULE : VULKUI_ICON_KEYBOARD,
-                           NULL)) {
+                           (input ? VULKUI_ICON_SCHEDULE :
+                                    VULKUI_ICON_KEYBOARD) |
+                                   VULKUI_ICON_FILLED,
+                           &look)) {
                 input = !input;
                 vulkui_focus(ui, input ? vulkui_sub_id(picker, 30) : 0);
         }

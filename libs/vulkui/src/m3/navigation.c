@@ -48,11 +48,15 @@ static void draw_item(VulkUI *ui, VulkUIID id, VulkUIRect touch, const Look *l,
                 m3_badge(ui, at, item->badge);
 
         if (item->label && l->side < 1) {
-                at.x = touch.x;
-                at.w = touch.w;
+                float rest =
+                        touch.w -
+                        vulkui_text_width(ui, VULKUI_LABEL_MEDIUM, item->label);
+
+                at.x = touch.x + floorf(fmaxf(rest, 0) / 2);
+                at.w = touch.x + touch.w - at.x;
                 at.y = l->under;
                 at.h = vulkui_line_height(ui, VULKUI_LABEL_MEDIUM);
-                vulkui_label(ui, VULKUI_LABEL_MEDIUM, at, VULKUI_CENTER,
+                vulkui_label(ui, VULKUI_LABEL_MEDIUM, at, VULKUI_LEFT,
                              vulkui_faded(under, 1 - l->side), item->label,
                              false);
         }
@@ -86,7 +90,7 @@ int m3_navigation_bar(VulkUI *ui, VulkUIID id, VulkUIRect area,
 {
         static const M3NavigationBar plain;
         VulkUIRect bar = area;
-        float h, space;
+        float h, space, icon = vulkui_dp(ui, 24);
         int i, clicked = -1;
 
         o = o ? o : &plain;
@@ -97,12 +101,13 @@ int m3_navigation_bar(VulkUI *ui, VulkUIID id, VulkUIRect area,
         vulkui_draw_rect(ui, bar, 0, ui->theme.surface_container);
         bar.h = h;
         space = vulkui_dp(ui, o->compact || o->sideways ? 0 : 8);
-        /* the pill, the label and the space between them, in the middle */
-        h = vulkui_dp(ui, o->compact ? 6 : 12);
+        /* where the icon starts when there is a label under it */
+        h = vulkui_dp(ui, o->compact ? 10 : 16);
         for (i = 0; i < n; ++i) {
                 VulkUIID item = m3_item(id, i);
                 VulkUIRect r = vulkui_split(bar, i, n, space);
-                Look l = { .icon_x = r.x + r.w / 2 };
+                Look l = { .icon_x =
+                                   r.x + floorf((r.w - icon) / 2) + icon / 2 };
 
                 if (vulkui_clicked(ui, item, r) && !items[i].disabled)
                         clicked = i;
@@ -120,11 +125,14 @@ int m3_navigation_bar(VulkUI *ui, VulkUIID id, VulkUIRect area,
                 } else {
                         l.pill = vulkui_middle(r, vulkui_dp(ui, 56),
                                                vulkui_dp(ui, 32));
+                        l.pill.x = r.x + floorf((r.w - l.pill.w) / 2);
                         if (items[i].label)
-                                l.pill.y = r.y + h;
-                        l.under = l.pill.y + l.pill.h + vulkui_dp(ui, 4);
+                                l.pill.y = r.y + h - vulkui_dp(ui, 4);
+                        l.icon_y = l.pill.y + vulkui_dp(ui, 4) + icon / 2;
+                        l.under = r.y + h + icon + vulkui_dp(ui, 8);
                 }
-                l.icon_y = l.pill.y + l.pill.h / 2;
+                if (o->sideways)
+                        l.icon_y = l.pill.y + l.pill.h / 2;
                 draw_item(ui, item, r, &l, &items[i], i == selected,
                           VULKUI_SPRING_FAST);
         }

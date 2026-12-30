@@ -154,6 +154,11 @@ vulkui_card_end(ui, ID_CARD, &list, &card);
 vulkui_scroll_end(ui, ID_LIST, &list);
 ```
 
+Sizes come from `vulkui_dp()`, in whole pixels, as Compose rounds the ones of a layout:
+edges are sharp, and everything is in the same pixels as there. For what is only drawn,
+as the thickness of a stroke or the radius of a corner, `vulkui_dp_exact()` keeps the
+fraction.
+
 ### Typing
 
 ```c

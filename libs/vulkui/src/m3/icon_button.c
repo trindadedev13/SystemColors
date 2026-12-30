@@ -33,7 +33,9 @@ static M3Surface colors(const VulkUI *ui, const M3IconButton *o)
 
         switch (o->style) {
         case M3_ICON_STANDARD:
-                s.content = on ? t->primary : t->on_surface_variant;
+                s.content = on  ? t->primary :
+                            off ? t->on_surface_variant :
+                                  t->on_surface;
                 break;
         case M3_ICON_FILLED:
                 s.container = off ? t->surface_container : t->primary;
@@ -45,9 +47,11 @@ static M3Surface colors(const VulkUI *ui, const M3IconButton *o)
                 break;
         case M3_ICON_OUTLINED:
                 s.container = on ? t->inverse_surface : 0;
-                s.content = on ? t->inverse_on_surface : t->on_surface_variant;
-                s.outline = t->outline_variant;
-                s.border = on ? 0 : vulkui_dp(ui, sizes[o->size].border);
+                s.content = on  ? t->inverse_on_surface :
+                            off ? t->on_surface_variant :
+                                  t->on_surface;
+                s.outline = off ? t->outline_variant : t->on_surface;
+                s.border = on ? 0 : vulkui_border(ui, sizes[o->size].border);
         }
         if (o->content)
                 s.content = o->content;
@@ -56,6 +60,7 @@ static M3Surface colors(const VulkUI *ui, const M3IconButton *o)
                         s.container = vulkui_faded(t->on_surface,
                                                    M3_DISABLED_CONTAINER);
                 s.content = vulkui_faded(t->on_surface, M3_DISABLED);
+                s.outline = s.content;
         }
         return s;
 }
@@ -76,9 +81,9 @@ bool m3_icon_button(VulkUI *ui, VulkUIID id, VulkUIRect r, VulkUIIcon icon,
         full = fminf(r.w, r.h) / 2;
         pill = o->square == (o->toggle && o->on);
         radius = pill ? full :
-                        fminf(full, vulkui_dp(ui, sizes[o->size].square));
+                        fminf(full, vulkui_dp_exact(ui, sizes[o->size].square));
         if (vulkui_is_held(ui, id) && !o->disabled)
-                radius = vulkui_dp(ui, sizes[o->size].pressed);
+                radius = vulkui_dp_exact(ui, sizes[o->size].pressed);
         radius = vulkui_clamp(m3_size(ui, id, PART_PRESS, radius,
                                       VULKUI_SPRING_FLAT),
                               0, full);

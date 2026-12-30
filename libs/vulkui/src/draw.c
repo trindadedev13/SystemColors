@@ -391,10 +391,10 @@ void vulkui_draw_image(VulkUI *ui, VulkUIImage image, VulkUIRect r,
 void vulkui_draw_corner_shadow(VulkUI *ui, VulkUIRect r, const float radii[4],
                                float z)
 {
-        float height = vulkui_dp(ui, LIGHT_HEIGHT);
+        float height = vulkui_dp_exact(ui, LIGHT_HEIGHT);
         float outside = z * 0.5f, falloff = outside * (1 + z / 128);
         float ratio = z / (height - z);
-        float blur = vulkui_dp(ui, LIGHT_RADIUS) * ratio;
+        float blur = vulkui_dp_exact(ui, LIGHT_RADIUS) * ratio;
         float cx = r.x + r.w / 2, cy = r.y + r.h / 2, scale = 1 + ratio;
         float ambient[4] = { outside, fmaxf(falloff - outside, 0.01f), 0, 0 };
         float spot[4] = { blur, blur, 0, 0 }, round[4];

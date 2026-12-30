@@ -177,7 +177,8 @@ static int draw_icons(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3AppBar *o)
         at.x = r.x + r.w - vulkui_dp(ui, 4) - (float)o->n * cell;
         for (i = 0; i < o->n; ++i) {
                 const M3Item *item = &o->actions[i];
-                M3IconButton look = { .disabled = item->disabled };
+                M3IconButton look = { .content = ui->theme.on_surface_variant,
+                                      .disabled = item->disabled };
                 VulkUIRect icon =
                         vulkui_middle(at, vulkui_dp(ui, 24), vulkui_dp(ui, 24));
 
@@ -273,8 +274,8 @@ int m3_app_bar(VulkUI *ui, VulkUIID id, VulkUIRect area, const char *title,
                 r.w -= vulkui_dp(ui, 32);
                 /* the last baseline is at a certain distance of the end */
                 r.y = bar.y + bar.h - vulkui_dp(ui, s.bottom) -
-                      vulkui_line_height(ui, last) / 2 -
-                      vulkui_baseline(ui, last) -
+                      vulkui_baseline(ui, last, 0,
+                                      vulkui_line_height(ui, last)) -
                       (o->subtitle ? vulkui_line_height(ui, s.title) : 0);
                 draw_title(ui, r, title, o, &s, 1 - part);
                 vulkui_pop_clip(ui);

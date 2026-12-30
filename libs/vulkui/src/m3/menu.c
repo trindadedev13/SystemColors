@@ -72,7 +72,7 @@ static float item_width(const VulkUI *ui, const Style *s, const M3Item *item)
         if (item->trailing_icon)
                 extra += s->icon + s->gap;
         else if (item->trailing)
-                w += vulkui_text_width(ui, VULKUI_LABEL_SMALL, item->trailing) +
+                w += vulkui_text_width(ui, VULKUI_LABEL_LARGE, item->trailing) +
                      vulkui_dp(ui, 12);
         return w + vulkui_dp(ui, extra);
 }
@@ -170,9 +170,9 @@ static bool draw_item(VulkUI *ui, VulkUIID id, VulkUIRect r, const Style *s,
                                r.y + r.h / 2, icon, 0, other);
                 at.w -= icon + gap;
         } else if (item->trailing) {
-                vulkui_label(ui, VULKUI_LABEL_SMALL, at, VULKUI_RIGHT, other,
+                vulkui_label(ui, VULKUI_LABEL_LARGE, at, VULKUI_RIGHT, other,
                              item->trailing, false);
-                at.w -= vulkui_text_width(ui, VULKUI_LABEL_SMALL,
+                at.w -= vulkui_text_width(ui, VULKUI_LABEL_LARGE,
                                           item->trailing) +
                         gap;
         }

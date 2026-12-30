@@ -23,7 +23,7 @@ bool m3_card(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3Card *o)
                 normal = 1;
         } else if (o->style == M3_CARD_OUTLINED) {
                 s.container = t->surface;
-                s.border = vulkui_dp(ui, 1);
+                s.border = vulkui_border(ui, 1);
                 s.outline = t->outline_variant;
         }
         s.elevation = normal;
@@ -40,13 +40,21 @@ bool m3_card(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3Card *o)
         return clicked;
 }
 
+float m3_line(const VulkUI *ui)
+{
+        return fmaxf(1, vulkui_dp_exact(ui, 1));
+}
+
 void m3_divider(VulkUI *ui, VulkUIRect r)
 {
-        float line = fmaxf(1, roundf(vulkui_dp(ui, 1)));
+        float line = fmaxf(1, vulkui_dp(ui, 1)), real = m3_line(ui);
 
-        if (r.w >= r.h)
+        if (r.w >= r.h) {
                 r = vulkui_middle(r, r.w, line);
-        else
+                r.h = real;
+        } else {
                 r = vulkui_middle(r, line, r.h);
+                r.w = real;
+        }
         vulkui_draw_rect(ui, r, 0, ui->theme.outline_variant);
 }

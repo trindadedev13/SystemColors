@@ -14,16 +14,25 @@ VulkUIRect vulkui_inset(VulkUIRect r, float by)
 
 VulkUIRect vulkui_split(VulkUIRect r, int i, int n, float gap)
 {
-        float w = (r.w - gap * (float)(n - 1)) / (float)n;
-        VulkUIRect o = { r.x + (w + gap) * (float)i, r.y, w, r.h };
+        /* Whole pixels, like the weights of a Row of Compose: the rest of the
+         * division goes one by one to the first parts. */
+        float all = floorf(r.w - gap * (float)(n - 1) + 0.5f);
+        float w = floorf(all / (float)n + 0.5f), rest = all - w * (float)n;
+        float one = rest < 0 ? -1 : 1, given = fminf((float)i, fabsf(rest));
+        VulkUIRect o = { r.x + (w + gap) * (float)i + one * given, r.y, w,
+                         r.h };
 
+        if ((float)i < fabsf(rest))
+                o.w += one;
         return o;
 }
 
 VulkUIRect vulkui_middle(VulkUIRect r, float width, float height)
 {
-        VulkUIRect o = { r.x + (r.w - width) / 2, r.y + (r.h - height) / 2,
-                         width, height };
+        /* whole pixels, with the rounding of Compose */
+        float w = floorf(width + 0.5f), h = floorf(height + 0.5f);
+        VulkUIRect o = { floorf(r.x + (r.w - w) / 2 + 0.5f),
+                         floorf(r.y + (r.h - h) / 2 + 0.5f), w, h };
 
         return o;
 }

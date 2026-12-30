@@ -331,8 +331,7 @@ static void draw_lines(VulkUI *ui, const Shown *w, VulkUIRect r,
                 size_t start = at, end = line_end(ui, w, at, &at);
 
                 vulkui_text_n(ui, w->font, r.x,
-                              r.y + w->height / 2 +
-                                      vulkui_baseline(ui, w->font),
+                              vulkui_baseline(ui, w->font, r.y, w->height),
                               color, w->text + start, end - start, false);
                 r.y += w->height;
         }

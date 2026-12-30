@@ -20,7 +20,7 @@ static const M3Fab plain;
 static M3Surface colors(const VulkUITheme *t, M3Accent accent)
 {
         M3Surface s = {
-                t->primary_container, t->on_primary_container, 0, 0, 3, false
+                t->primary_container, t->on_primary_container, 0, 0, 6, false
         };
 
         switch (accent) {
@@ -90,8 +90,8 @@ bool m3_fab(VulkUI *ui, VulkUIID id, VulkUIRect area, VulkUIIcon icon,
                 return false;
         mark = vulkui_mark(ui);
         s = colors(&ui->theme, o->color);
-        s.elevation = m3_elevation(ui, id, 3, 4);
-        radius = vulkui_dp(ui, sizes[o->size].radius);
+        s.elevation = m3_elevation(ui, id, 6, 8);
+        radius = vulkui_dp_exact(ui, sizes[o->size].radius);
         m3_round_surface(ui, id, r, radius, &s);
 
         /* the icon starts in the middle and goes to the side */
@@ -132,7 +132,7 @@ static bool menu_item(VulkUI *ui, VulkUIID id, float right, float y,
         M3Label l = { item->icon, 24, 8, VULKUI_TITLE_MEDIUM, item->label };
         M3Surface s = { .container = t->primary_container,
                         .content = t->on_primary_container,
-                        .elevation = 3 };
+                        .elevation = 6 };
         float open = vulkui_spring_from(ui, id, PART_OPEN, 0, shown ? 1 : 0,
                                         VULKUI_SPRING_FAST);
         float seen = vulkui_clamp(vulkui_spring_from(ui, id, PART_FADE, 0,
@@ -171,7 +171,7 @@ int m3_fab_menu(VulkUI *ui, VulkUIID id, VulkUIRect area, VulkUIIcon icon,
         float right = area.x + area.w - margin, k;
         VulkUIRect r = { right - size, area.y + area.h - margin - size, size,
                          size };
-        M3Surface s = { .elevation = 3 };
+        M3Surface s = { .elevation = 6 };
         int i, clicked = -1;
 
         if (vulkui_clicked(ui, id, r))

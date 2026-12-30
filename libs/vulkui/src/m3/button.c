@@ -39,7 +39,7 @@ float m3_button_width(const VulkUI *ui, const char *label, const M3Button *o)
 
         o = o ? o : &plain;
         l = label_of(label, o);
-        return fmaxf(vulkui_dp(ui, 48),
+        return fmaxf(vulkui_dp(ui, o->toggle ? 0 : 58),
                      m3_label_width(ui, &l) +
                              2 * vulkui_dp(ui, sizes[o->size].pad));
 }
@@ -68,7 +68,7 @@ static M3Surface colors(VulkUI *ui, VulkUIID id, const M3Button *o)
                 s.container = on ? t->inverse_surface : 0;
                 s.content = on ? t->inverse_on_surface : t->on_surface_variant;
                 s.outline = t->outline_variant;
-                s.border = on ? 0 : vulkui_dp(ui, sizes[o->size].border);
+                s.border = on ? 0 : vulkui_border(ui, sizes[o->size].border);
                 break;
         case M3_TEXT:
                 s.content = t->primary;
@@ -78,10 +78,17 @@ static M3Surface colors(VulkUI *ui, VulkUIID id, const M3Button *o)
         if (o->content)
                 s.content = o->content;
         if (o->disabled) {
+                bool tonal = o->style == M3_TONAL && !o->toggle;
+
                 if (s.container)
-                        s.container = vulkui_faded(t->on_surface,
-                                                   M3_DISABLED_CONTAINER);
-                s.content = vulkui_faded(t->on_surface_variant, M3_DISABLED);
+                        s.container = vulkui_faded(
+                                t->on_surface,
+                                tonal ? 0.12f : M3_DISABLED_CONTAINER);
+                s.outline =
+                        vulkui_faded(t->outline_variant, M3_DISABLED_CONTAINER);
+                s.content = vulkui_faded(tonal ? t->on_surface :
+                                                 t->on_surface_variant,
+                                         M3_DISABLED);
                 return s;
         }
         if (o->style == M3_ELEVATED)
@@ -95,12 +102,13 @@ static M3Surface colors(VulkUI *ui, VulkUIID id, const M3Button *o)
 static float radius_of(VulkUI *ui, VulkUIID id, VulkUIRect r, const M3Button *o)
 {
         const struct ButtonSize *s = &sizes[o->size];
-        float full = r.h / 2, square = fminf(vulkui_dp(ui, s->square), full);
+        float full = r.h / 2,
+              square = fminf(vulkui_dp_exact(ui, s->square), full);
         bool pill = o->square == (o->toggle && o->on);
         float to = pill ? full : square;
 
         if (vulkui_is_held(ui, id) && !o->disabled)
-                to = vulkui_dp(ui, s->pressed);
+                to = vulkui_dp_exact(ui, s->pressed);
         return vulkui_clamp(m3_size(ui, id, PART_PRESS, to,
                                     o->toggle ? VULKUI_SPRING_FAST :
                                                 VULKUI_SPRING_FLAT),
@@ -181,7 +189,7 @@ int m3_button_group(VulkUI *ui, VulkUIID id, VulkUIRect r,
 
         r = m3_natural(r, 0, vulkui_dp(ui, s->height));
         for (i = 0; i < n; ++i)
-                wide[i] = width[i] = (r.w - gap * (float)(n - 1)) / (float)n;
+                wide[i] = width[i] = vulkui_split(r, i, n, gap).w;
         if (!o->connected && !o->disabled)
                 push_neighbors(ui, id, n, vulkui_dp(ui, s->pad), wide, width);
         for (i = 0; i < n; ++i) {
@@ -319,13 +327,13 @@ int m3_segmented_buttons(VulkUI *ui, VulkUIID id, VulkUIRect r,
                          const char *const *labels, int n, uint32_t on)
 {
         const VulkUITheme *t = &ui->theme;
-        float line = vulkui_dp(ui, 1);
+        float line = vulkui_border(ui, 1);
         int i, clicked = -1;
 
         r = m3_natural(r, 0, vulkui_dp(ui, 40));
         for (i = 0; i < n; ++i) {
                 VulkUIID item = m3_item(id, i);
-                VulkUIRect part = vulkui_split(r, i, n, 0);
+                VulkUIRect part = vulkui_split(r, i, n, -line);
                 float full = r.h / 2, icon = vulkui_dp(ui, 18), text, x, open;
                 float radii[4] = { 0 };
                 M3Surface s = { .content = t->on_surface,
@@ -342,8 +350,7 @@ int m3_segmented_buttons(VulkUI *ui, VulkUIID id, VulkUIRect r,
                         radii[0] = radii[3] = full;
                 if (i == n - 1)
                         radii[1] = radii[2] = full;
-                else
-                        part.w += line; /* they share the border */
+                /* they share the borders */
                 m3_surface(ui, item, part, radii, &s);
 
                 /* the mark appears, and pushes the label */

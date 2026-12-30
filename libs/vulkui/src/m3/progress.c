@@ -18,7 +18,7 @@ static Look look_of(const VulkUI *ui, const M3Progress *o)
 {
         Look l = { o->color ? o->color : ui->theme.primary,
                    o->track ? o->track : ui->theme.secondary_container,
-                   vulkui_dp(ui, o->thickness > 0 ? o->thickness : 4) };
+                   vulkui_dp_exact(ui, o->thickness > 0 ? o->thickness : 4) };
 
         return l;
 }
@@ -67,9 +67,9 @@ typedef struct Line {
 static float wave(const Line *l, float x)
 {
         float t = (x + l->shift) / l->length * 2, u = t - floorf(t);
-        bool down = fmodf(floorf(t), 2) != 0;
+        bool up = fmodf(floorf(t), 2) != 0;
 
-        return 4 * u * (1 - u) * l->wave * (down ? 1 : -1);
+        return 4 * u * (1 - u) * l->wave * (up ? -1 : 1);
 }
 
 static void bar(const Line *l, float from, float to, VulkUIColor color,
@@ -104,13 +104,13 @@ static void line_value(VulkUI *ui, VulkUIID id, const Line *l, float value)
                                            VULKUI_SPRING_FLAT_SLOW),
                              0, 1);
         head = value * l->r.w;
-        gap = fminf(head, vulkui_dp(ui, 4) + 2 * cap);
+        gap = fminf(head, vulkui_dp_exact(ui, 4) + 2 * cap);
         track = head + gap;
         if (track <= l->r.w - cap)
                 bar(l, track, l->r.w, l->look.track, false);
         if (value > 0)
                 bar(l, 0, head, l->look.color, true);
-        stop = fminf(l->look.thickness, vulkui_dp(ui, 4)) / 2;
+        stop = fminf(l->look.thickness, vulkui_dp_exact(ui, 4)) / 2;
         vulkui_draw_circle(ui, l->r.x + l->r.w - fmaxf(cap, stop),
                            l->r.y + l->r.h / 2, stop, l->look.color);
 }
@@ -125,7 +125,8 @@ static float runner(float ms, float delay, float duration)
 static void line_running(VulkUI *ui, VulkUIID id, const Line *l)
 {
         float ms = 1750 * m3_phase(ui, id, 0, 1.75f), w = l->r.w;
-        float cap = l->look.thickness / 2, gap = vulkui_dp(ui, 4) + 2 * cap;
+        float cap = l->look.thickness / 2,
+              gap = vulkui_dp_exact(ui, 4) + 2 * cap;
         float head[2] = { runner(ms, 0, 1000) * w, runner(ms, 650, 850) * w };
         float tail[2] = { runner(ms, 250, 1000) * w, runner(ms, 900, 850) * w };
         float end = w;
@@ -155,9 +156,11 @@ void m3_linear_progress(VulkUI *ui, VulkUIID id, VulkUIRect r, float value,
         l.look = look_of(ui, o);
         l.r = m3_natural(r, vulkui_dp(ui, 240),
                          vulkui_dp(ui, o->wavy ? 10 : 4));
-        l.length = vulkui_dp(ui, value < 0 ? 20 : 40);
+        if (!o->wavy)
+                l.look.thickness = floorf(l.look.thickness + 0.5f);
+        l.length = vulkui_dp_exact(ui, value < 0 ? 20 : 40);
         if (o->wavy) {
-                l.wave = vulkui_dp(ui, 3);
+                l.wave = (l.r.h - l.look.thickness) / 2;
                 if (value >= 0)
                         l.wave *= amplitude(ui, id, value);
                 if (l.wave > 0)
@@ -171,9 +174,9 @@ void m3_linear_progress(VulkUI *ui, VulkUIID id, VulkUIRect r, float value,
 
 /* ---- in a circle ---- */
 
-/* The outline of a star with round corners: how far it is from the center, 1 at
- * the tips. The corners of RoundedPolygon.star() with this many sides touch each
- * other, so it is made only of arcs. */
+/* The outline of a star with round corners: how far it is from the center, 1
+ * at the tips. The corners of RoundedPolygon.star() with this many sides touch
+ * each other, so it is made only of arcs. */
 static float star(int n, float angle)
 {
         float half = VULKUI_PI / (float)n, inner = 0.75f, t, d, r, tip;
@@ -204,6 +207,27 @@ static float star(int n, float angle)
         if (d * sinf(t) >= r)
                 return a / cosf(half - t) / tip;
         return (d * cosf(t) - sqrtf(r * r - powf(d * sinf(t), 2))) / tip;
+}
+
+/* Compose makes the circle and the star as large as the space with the box of
+ * the control points of their curves, that is larger than they are. Half of
+ * that box for a circle made of n arcs, with one in the middle of angle 0. */
+static float circle_box(int n)
+{
+        float half = VULKUI_PI / (float)n, k = 4 * tanf(half / 2) / 3;
+        float x[2] = { -1, 1 }, y = 1;
+        int i;
+
+        for (i = 0; i < n; ++i) {
+                float a = 2 * half * (float)i - half, b = a + 2 * half;
+                float px = cosf(a) - k * sinf(a), py = sinf(a) + k * cosf(a);
+                float qx = cosf(b) + k * sinf(b), qy = sinf(b) - k * cosf(b);
+
+                x[0] = fminf(x[0], fminf(px, qx));
+                x[1] = fmaxf(x[1], fmaxf(px, qx));
+                y = fmaxf(y, fmaxf(py, qy));
+        }
+        return fmaxf((x[1] - x[0]) / 2, y);
 }
 
 typedef struct Ring {
@@ -252,7 +276,7 @@ void m3_circular_progress(VulkUI *ui, VulkUIID id, VulkUIRect r, float value,
 {
         Ring g = { .ui = ui };
         Look l;
-        float size, gap, sweep, start = 0;
+        float size, gap, gap_radius, sweep, start = 0;
 
         o = o ? o : &plain;
         l = look_of(ui, o);
@@ -262,13 +286,19 @@ void m3_circular_progress(VulkUI *ui, VulkUIID id, VulkUIRect r, float value,
         g.x = r.x + r.w / 2;
         g.y = r.y + r.h / 2;
         g.radius = (size - l.thickness) / 2;
+        gap_radius = g.radius;
         g.thickness = l.thickness;
+        if (!o->wavy) /* as far as they are in the outer circle */
+                gap_radius = size / 2;
         if (o->wavy) {
-                g.sides = (int)roundf(TURN * g.radius / vulkui_dp(ui, 15));
+                g.sides =
+                        (int)roundf(TURN * g.radius / vulkui_dp_exact(ui, 15));
                 g.sides = g.sides < 5 ? 5 : g.sides;
                 g.wave = value < 0 ? 1 : amplitude(ui, id, value);
                 if (g.wave > 0)
                         g.shift = m3_phase(ui, id, 1, (float)g.sides);
+                g.radius /= circle_box(g.sides);
+                gap_radius = g.radius;
         }
         if (value < 0) {
                 float ms = 6000 * m3_phase(ui, id, 0, 6);
@@ -284,7 +314,7 @@ void m3_circular_progress(VulkUI *ui, VulkUIID id, VulkUIRect r, float value,
                                      0, 1);
         }
         sweep = value * TURN;
-        gap = fminf(sweep, (vulkui_dp(ui, 4) + l.thickness) / g.radius);
+        gap = fminf(sweep, (vulkui_dp_exact(ui, 4) + l.thickness) / gap_radius);
         ring(&g, start + sweep + gap, TURN - sweep - 2 * gap, l.track, false);
         ring(&g, start, sweep, l.color, true);
 }

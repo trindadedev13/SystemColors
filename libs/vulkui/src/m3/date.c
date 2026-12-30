@@ -160,7 +160,7 @@ static bool draw_day(VulkUI *ui, VulkUIID id, VulkUIRect cell, M3Date d,
                                  vulkui_faded(t->primary, alpha));
         color = vulkui_mix(color, t->on_primary, alpha);
         if (today && !on)
-                vulkui_draw_outline(ui, r, size / 2, vulkui_dp(ui, 1),
+                vulkui_draw_outline(ui, r, size / 2, vulkui_border(ui, 1),
                                     t->primary);
         if (enabled)
                 vulkui_draw_state(ui, id, r, size / 2, color);
@@ -323,7 +323,7 @@ static int draw_years(VulkUI *ui, VulkUIID id, VulkUIRect r, int year,
                 if (on)
                         vulkui_draw_rect(ui, at, h / 2, t->primary);
                 else if (now)
-                        vulkui_draw_outline(ui, at, h / 2, vulkui_dp(ui, 1),
+                        vulkui_draw_outline(ui, at, h / 2, vulkui_border(ui, 1),
                                             t->primary);
                 vulkui_draw_state(ui, item, at, h / 2, color);
                 snprintf(text, sizeof text, "%d", first + i);
@@ -465,6 +465,9 @@ static float draw_header(VulkUI *ui, VulkUIID id, VulkUIRect r,
                      t->on_surface_variant, title, false);
         at.h = vulkui_line_height(ui, font);
         at.y = line.y - vulkui_dp(ui, 12) - at.h;
+        if (!o->no_input) /* in the middle of what the button takes */
+                at.y = line.y - vulkui_dp(ui, 12) - vulkui_dp(ui, 48) +
+                       floorf((vulkui_dp(ui, 48) - at.h) / 2 + 0.5f);
         if (!o->no_input && !range)
                 at.w -= vulkui_dp(ui, 48);
         vulkui_label(ui, font, at, VULKUI_LEFT, t->on_surface_variant, headline,
@@ -474,10 +477,13 @@ static float draw_header(VulkUI *ui, VulkUIID id, VulkUIRect r,
                                       line.y - vulkui_dp(ui, 12 + 44), size,
                                       size };
 
+                M3IconButton look = { .content = t->on_surface_variant };
+
                 if (m3_icon_button(ui, vulkui_sub_id(id, 5), button,
-                                   *input ? VULKUI_ICON_CALENDAR_TODAY :
-                                            VULKUI_ICON_EDIT,
-                                   NULL))
+                                   (*input ? VULKUI_ICON_DATE_RANGE :
+                                             VULKUI_ICON_EDIT) |
+                                           VULKUI_ICON_FILLED,
+                                   &look))
                         *input = !*input;
         }
         vulkui_draw_rect(ui, line, 0, t->outline_variant);
@@ -491,13 +497,16 @@ static void draw_navigation(VulkUI *ui, VulkUIID id, VulkUIRect r, int *month,
         const VulkUITheme *t = &ui->theme;
         VulkUIID button = vulkui_sub_id(id, 6);
         float icon = vulkui_dp(ui, 24), size = vulkui_dp(ui, 40), turned;
+        float touch = vulkui_dp(ui, 48);
         VulkUIRect at = r, label;
         char text[64];
         int i;
 
         month_title(o, *month, text, sizeof text);
         at.h = size;
-        at.y += (r.h - size) / 2;
+        /* in the middle of what can be touched, that is in the middle too */
+        at.y += floorf((r.h - touch) / 2 + 0.5f) +
+                floorf((touch - size) / 2 + 0.5f);
         at.w = vulkui_text_width(ui, VULKUI_LABEL_LARGE, text) +
                vulkui_dp(ui, 12 + 8 + 24 + 12);
         if (vulkui_clicked(ui, button, at))
@@ -510,11 +519,12 @@ static void draw_navigation(VulkUI *ui, VulkUIID id, VulkUIRect r, int *month,
         turned = *years ? VULKUI_PI : 0;
         vulkui_icon_at(ui, VULKUI_ICON_ARROW_DROP_DOWN,
                        at.x + at.w - vulkui_dp(ui, 12) - icon / 2,
-                       at.y + size / 2, icon, turned, t->on_surface_variant);
+                       at.y + size / 2, icon, turned, t->on_surface);
         if (*years)
                 return;
         for (i = 0; i < 2; ++i) {
-                M3IconButton look = { .disabled =
+                M3IconButton look = { .content = t->on_surface_variant,
+                                      .disabled =
                                               i ? *month + 1 >= month_count(o) :
                                                   *month <= 0 };
 
@@ -574,6 +584,7 @@ static bool draw_calendar(VulkUI *ui, VulkUIID id, VulkUIRect r, M3Date *date,
                                   opened, o);
                 line.h = fmaxf(1, roundf(vulkui_dp(ui, 1)));
                 line.y = all.y + all.h - line.h;
+                line.h = m3_line(ui);
                 vulkui_draw_rect(ui, line, 0, ui->theme.outline_variant);
                 vulkui_pop_clip(ui);
                 if (alpha < 1)
@@ -684,7 +695,7 @@ M3Answer m3_date_dialog(VulkUI *ui, VulkUIID id, M3Date *date,
         input = m && (m->i[READY] ? m->i[INPUT] : o->input);
         h = m3_size(ui, picker, PART_H, vulkui_dp(ui, input ? 280 : 568),
                     VULKUI_SPRING_FLAT);
-        if (!vulkui_panel_begin(ui, id, VULKUI_DIALOG, 0,
+        if (!vulkui_panel_begin(ui, id, VULKUI_DIALOG, 0, 0,
                                 vulkui_dp(ui, PICKER_WIDTH), h, &r))
                 return M3_DISMISSED;
         m = vulkui_remember(ui, kept);

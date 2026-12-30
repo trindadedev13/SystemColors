@@ -9,7 +9,7 @@ void m3_surface(VulkUI *ui, VulkUIID id, VulkUIRect r, const float radii[4],
 {
         if (s->elevation > 0 && s->container >> 24 == 255)
                 vulkui_draw_corner_shadow(ui, r, radii,
-                                          vulkui_dp(ui, s->elevation));
+                                          vulkui_dp_exact(ui, s->elevation));
         vulkui_draw_corners(ui, r, radii, s->container);
         if (!s->disabled)
                 vulkui_draw_state_corners(ui, id, r, radii, s->content);
@@ -74,8 +74,10 @@ void m3_label(VulkUI *ui, VulkUIRect r, const M3Label *l, VulkUIColor icon,
 
 VulkUIRect m3_natural(VulkUIRect r, float width, float height)
 {
-        r.w = r.w > 0 ? r.w : width;
-        r.h = r.h > 0 ? r.h : height;
+        r.x = floorf(r.x + 0.5f);
+        r.y = floorf(r.y + 0.5f);
+        r.w = floorf((r.w > 0 ? r.w : width) + 0.5f);
+        r.h = floorf((r.h > 0 ? r.h : height) + 0.5f);
         return r;
 }
 
@@ -149,11 +151,18 @@ VulkUIRect m3_next_to(const VulkUI *ui, VulkUIRect anchor, float width,
         return r;
 }
 
+float m3_text_button_width(const VulkUI *ui, const char *label)
+{
+        return fmaxf(vulkui_dp(ui, 58),
+                     vulkui_text_width(ui, VULKUI_LABEL_LARGE, label) +
+                             2 * vulkui_dp(ui, 12));
+}
+
 bool m3_text_button(VulkUI *ui, VulkUIID id, float *x, float y,
                     const char *label, VulkUIColor color)
 {
         M3Button o = { .style = M3_TEXT, .content = color };
-        VulkUIRect r = { 0, 0, m3_button_width(ui, label, &o),
+        VulkUIRect r = { 0, 0, m3_text_button_width(ui, label),
                          m3_button_height(ui, M3_SMALL) };
 
         r.x = *x - r.w;

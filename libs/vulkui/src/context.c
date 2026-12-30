@@ -137,7 +137,19 @@ float vulkui_wait(const VulkUI *ui)
 
 float vulkui_dp(const VulkUI *ui, float dp)
 {
+        float px = dp * ui->density;
+
+        return fabsf(px) < 1 ? px : floorf(px + 0.5f);
+}
+
+float vulkui_dp_exact(const VulkUI *ui, float dp)
+{
         return dp * ui->density;
+}
+
+float vulkui_border(const VulkUI *ui, float dp)
+{
+        return ceilf(dp * ui->density - 0.01f);
 }
 
 VulkUIID vulkui_sub_id(VulkUIID id, uint32_t part)
