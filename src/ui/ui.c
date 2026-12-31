@@ -4,7 +4,7 @@
 #include "ui/ui.h"
 
 #include <math.h>
-#include <vulkui/md3.h>
+#include <vulkui/adaptive.h>
 
 #include "strings.h"
 #include "theme/editor.h"

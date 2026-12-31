@@ -138,7 +138,7 @@ create `res/values-xx/strings.xml`.
 
 The buttons, text, Vulkan and `NativeActivity` parts come from
 [VulkUI](https://github.com/trindadedev13/VulkUI), a separate project that is a git
-submodule in `libs/vulkui`.
+submodule in `libs/vulkui`, in the version 1.0 (the tag `v1.0`).
 
 Two things can't be done in C, and are in `java/`: Shizuku only talks to a
 `ContentProvider`, and only Java can give Android an overlay with many colors at once
