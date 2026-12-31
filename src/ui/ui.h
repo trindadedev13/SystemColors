@@ -5,7 +5,7 @@
 #include <stdbool.h>
 
 #include "root/task.h"
-#include <vulkui/md3.h>
+#include <vulkui/adaptive.h>
 
 /* The whole interface, on top of the VulkUI library. Call between vulkui_begin() and
  * vulkui_end(). */

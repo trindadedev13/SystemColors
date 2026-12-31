@@ -59,7 +59,7 @@ target_include_directories(core PUBLIC src ${CMAKE_BINARY_DIR}/generated)
 target_compile_definitions(core PUBLIC _GNU_SOURCE)
 target_compile_options(core PUBLIC -Wall -Wextra)
 set_target_properties(core PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_link_libraries(core PUBLIC vulkui::md3 m)
+target_link_libraries(core PUBLIC vulkui::adaptive m)
 
 if(ANDROID)
   add_library(system_colors SHARED
